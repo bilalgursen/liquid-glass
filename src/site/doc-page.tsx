@@ -168,7 +168,7 @@ export function Preview({ id, locale, title, tempo = false, className = '' }: { 
       <TabsContent value="preview" forceMount className="data-[state=inactive]:hidden">
         {/* A demo marked data-bleed runs from one side of the stage to the other: no padding at the sides. */}
         <Stage className="min-h-[340px] p-6 sm:p-12 has-[>[data-bleed]]:px-0!">
-          <Component />
+          <Component locale={locale} />
         </Stage>
       </TabsContent>
       <TabsContent value="code">
@@ -185,9 +185,11 @@ function Install({ item, locale }: { item: string; locale: Locale }) {
     <div className="flex flex-col gap-3">
       <InstallCommand item={item} locale={locale} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-ui text-muted-foreground">
-        <Badge size="lg" className="font-mono">
-          {t.noDeps}
-        </Badge>
+        {!REGISTRY.find((entry) => entry.name === item)?.dependencies?.length && (
+          <Badge size="lg" className="font-mono">
+            {t.noDeps}
+          </Badge>
+        )}
         {item !== 'liquid-glass' && (
           <DocLink page={manual} locale={locale} className="underline-offset-4 hover:text-foreground hover:underline">
             {t.manualLink} →
@@ -323,6 +325,7 @@ function BlockView({ block, locale }: { block: Block; locale: Locale }) {
  */
 const EXAMPLES_HIDDEN = true
 const EXAMPLES_SHOWN: Record<string, 'all' | string[]> = {
+  'tab-bar': 'all',
   'slide-to-confirm': 'all',
   button: ['glass-button-props'],
 }

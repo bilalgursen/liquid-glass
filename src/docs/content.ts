@@ -80,6 +80,13 @@ const ITEMS: RegistryItem[] = [
     entries: [liquid('glass-action-button.tsx')],
   },
   { name: 'tabs', title: 'GlassTabs', description: 'Travel: a segmented control whose selection travels as a lens (GlassLens included). Needs @ui-sdk/core and @ui-sdk/react.', entries: [liquid('glass-tabs.tsx')], dependencies: ['@ui-sdk/core'] },
+  {
+    name: 'tab-bar',
+    title: 'GlassTabBar',
+    description: 'Navigate between app sections with a floating glass bar. Each destination has an icon, a label and a panel that keeps its place. Needs @ui-sdk/core and @ui-sdk/react.',
+    entries: [liquid('glass-tab-bar.tsx')],
+    dependencies: ['@ui-sdk/core'],
+  },
   { name: 'badge', title: 'GlassBadge', description: 'Flow: a glass badge with its text flowing through the lens.', entries: [liquid('glass-badge.tsx')] },
   {
     name: 'slide-to-confirm',
@@ -941,6 +948,83 @@ const [view, setView] = useState('week')
           t('Radiogroup pattern: one tab stop, arrow keys move the selection.', 'Radiogroup kalıbı: tek sekme durağı, ok tuşları seçimi taşır.'),
           t('Icon-only options take an `aria-label` each.', 'Yalnız ikonlu seçenekler kendi `aria-label`\'ını alır.'),
           t('With reduced motion the pill simply jumps.', 'Hareketi azalt açıksa hap doğrudan yer değiştirir.'),
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'tab-bar',
+    group: 'components',
+    name: 'GlassTabBar',
+    title: t('Tab Bar', 'Sekme Çubuğu'),
+    description: t('A floating glass bar for the main sections of an app. Each section keeps its place as you move between them.', 'Uygulamanın ana bölümleri üzerinde yüzen bir cam çubuk. Sekmeler arasında geçiş yaptığında her bölüm kaldığın yeri korur.'),
+    verb: t('Navigate', 'Gezin'),
+    signature: t('The bar stays in reach while each section scrolls beneath the glass.', 'Her bölüm camın altında kayarken çubuk elinin altında kalır.'),
+    hero: 'glass-tab-bar-basic',
+    blocks: [
+      {
+        type: 'when',
+        use: [t('Persistent destinations in an app, such as Albums, Radio and Saved. Give each a short, visible label and a familiar icon.', 'Albümler, Radyo ve Kaydedilenler gibi kalıcı uygulama bölümleri. Her birine kısa, görünür bir etiket ve tanıdık bir simge ver.')],
+        avoid: [t('For a filter or a date range within one section, use `GlassTabs`. For pages with their own URLs, use navigation links.', 'Tek bir bölümde filtre veya tarih aralığı seçmek için `GlassTabs` kullan. Kendi URL’si olan sayfalar için gezinme bağlantıları kullan.')],
+      },
+      { type: 'install', item: 'tab-bar' },
+      { type: 'note', text: t('The install command adds `@ui-sdk/core` and `@ui-sdk/react` at the matching beta versions. UI SDK manages selection, keyboard focus and the relationship between tabs and panels.', 'Kurulum komutu `@ui-sdk/core` ve `@ui-sdk/react` paketlerinin birbiriyle uyumlu beta sürümlerini ekler. Seçimi, klavye odağını ve sekmelerle paneller arasındaki ilişkiyi UI SDK yönetir.') },
+      h('Usage', 'Kullanım'),
+      {
+        type: 'code',
+        title: 'music.tsx',
+        code: `import { HugeiconsIcon } from '@hugeicons/react'
+import { FavouriteIcon, MusicNote01Icon } from '@hugeicons/core-free-icons'
+import { GlassTabBar, GlassTabBarPanel } from '@/components/liquid-glass/glass-tab-bar'
+
+const items = [
+  { value: 'music', label: 'Music', icon: <HugeiconsIcon icon={MusicNote01Icon} /> },
+  { value: 'saved', label: 'Saved', icon: <HugeiconsIcon icon={FavouriteIcon} /> },
+] as const
+
+export function Music() {
+  return (
+    <GlassTabBar aria-label="Music library" items={items} defaultValue="music" className="h-dvh">
+      <GlassTabBarPanel value="music"><h1>Recently played</h1></GlassTabBarPanel>
+      <GlassTabBarPanel value="saved"><h1>Saved albums</h1></GlassTabBarPanel>
+    </GlassTabBar>
+  )
+}`,
+      },
+      h('Layout and material', 'Yerleşim ve malzeme'),
+      {
+        type: 'p',
+        text: t('Following Apple’s Tab Bars guidance, the glass floats above the content at the safe edge of its container. Give the frame a height so each panel scrolls independently. Its padding leaves the last row within reach. Use `placement="top"` for a tablet-style layout.', 'Apple’ın sekme çubuğu kılavuzuna uygun olarak cam, kapsayıcının güvenli kenarında içeriğin üzerinde yüzer. Her panelin bağımsız kayması için çerçeveye bir yükseklik ver. Panelin iç boşluğu son satırı erişilebilir tutar. Tablet düzeni için `placement="top"` kullan.'),
+      },
+      {
+        type: 'p',
+        text: t('Compact bars put icons above their labels. At a frame width of 32rem, the labels move beside the icons. Keep the same destinations in both layouts, including empty sections. The active destination has a capsule and an accent color. To match your app, set `--glass-tab-bar-accent` on the bar and check its contrast in both themes.', 'Dar çubuklarda simgeler etiketlerin üstündedir. Çerçeve genişliği 32rem olduğunda etiketler simgelerin yanına geçer. Boş bölümler dâhil tüm sekmeleri her iki düzende de koru. Etkin sekme kapsül biçimi ve vurgu rengiyle ayırt edilir. Uygulamanın rengini kullanmak için çubukta `--glass-tab-bar-accent` değerini ayarla ve her iki temada kontrastı kontrol et.'),
+      },
+      h('Examples', 'Örnekler'),
+      { type: 'demo', id: 'glass-tab-bar-controlled', title: t('Controlled selection', 'Kontrollü seçim') },
+      h('API reference', 'API referansı'),
+      {
+        type: 'props',
+        rows: [
+          { name: 'items', type: 'readonly GlassTabBarItem<T>[]', description: t('Ordered destinations. Supply a unique string `value`, a visible `label`, an `icon` and optionally a `selectedIcon`.', 'Sıralı bölümler. Her birine benzersiz bir metin `value`, görünür bir `label`, bir `icon` ve isteğe bağlı bir `selectedIcon` ver.') },
+          { name: 'aria-label', type: 'string', description: t('Accessible name of the tab list.', 'Sekme listesinin erişilebilir adı.') },
+          { name: 'value / defaultValue', type: 'T', default: 'items[0]?.value', description: t('Supply `value` to control the selection or `defaultValue` to choose where to start.', 'Seçimi yönetmek için `value`, başlangıç sekmesini seçmek için `defaultValue` ver.') },
+          { name: 'onValueChange', type: '(value: T) => void', description: t('Receives the newly chosen destination.', 'Yeni seçilen bölümün değerini alır.') },
+          { name: 'activation', type: "'automatic' | 'manual'", default: "'automatic'", description: t('Choose whether moving focus also opens the panel.', 'Odağı taşımanın paneli de açıp açmayacağını belirler.') },
+          { name: 'placement', type: "'bottom' | 'top'", default: "'bottom'", description: t('Edge of the frame where the bar floats.', 'Çubuğun üzerinde yüzdüğü çerçeve kenarı.') },
+          { name: 'className / style', type: 'string / CSSProperties', description: t('Size and style the frame. Native div props go to this element.', 'Çerçevenin boyutunu ve stilini ayarlar. Yerleşik div özellikleri bu öğeye iletilir.') },
+          { name: 'barClassName', type: 'string', description: t('Classes on the floating bar, including an optional accent color.', 'Vurgu rengini de ayarlayabileceğin, yüzen çubuğa uygulanan sınıflar.') },
+          { name: 'GlassTabBarPanel value', type: 'string', description: t('Matches one item’s value. Put the section’s content inside the panel.', 'Bir öğenin değeriyle eşleşir. Bölümün içeriğini panelin içine yerleştir.') },
+          { name: 'GlassTabBarPanel keepMounted', type: 'boolean', default: 'true', description: t('Preserves local state and scroll position while hidden. Set to `false` to unmount an inactive section.', 'Gizlenen bölümün yerel durumunu ve kaydırma konumunu korur. Etkin olmayan bölümü kaldırmak için `false` ver.') },
+        ],
+      },
+      h('Accessibility', 'Erişilebilirlik'),
+      {
+        type: 'list',
+        items: [
+          t('Tab enters the bar at the selected destination. Left and Right follow the reading direction. Home and End reach the first and last tabs. With manual activation, Enter or Space opens the focused tab.', 'Tab tuşu odağı seçili sekmeye getirir. Sol ve Sağ oklar okuma yönünü izler. Home ilk, End son sekmeye gider. Elle etkinleştirmede Enter veya Boşluk odaktaki sekmeyi açar.'),
+          t('Each tab names its panel. Keep the destination name in the visible label and use the icon for recognition. The selected capsule also distinguishes the current section by shape.', 'Her sekme kendi panelini adlandırır. Bölüm adını görünür etikete yaz ve simgeyi tanımayı kolaylaştırmak için kullan. Seçim kapsülü etkin bölümü şekliyle de ayırt eder.'),
+          t('With reduced motion the selection moves immediately. Without WebGL2, the bar keeps its CSS material and selection indicator. Reduced transparency gives the bar a solid background, and forced colors respect the system palette.', 'Azaltılmış harekette seçim anında yer değiştirir. WebGL2 yoksa çubuk CSS ile çizilen yüzeyini ve seçim göstergesini korur. Şeffaflık azaltıldığında arka plan opaklaşır. Zorunlu renkler etkinken sistemin renk paleti kullanılır.'),
         ],
       },
     ],
@@ -3206,6 +3290,16 @@ export type Release = {
 export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed']
 
 export const RELEASES: Release[] = [
+  {
+    version: '3.2.0',
+    date: '2026-12-06',
+    title: t('Tab Bar keeps the main sections in reach.', 'Sekme Çubuğu ana bölümleri elinin altında tutar.'),
+    changes: [{
+      kind: 'new',
+      page: 'tab-bar',
+      text: t('Move between app sections with a floating glass bar. Its lens travels to the selected icon and label. Each panel keeps its place when you leave and return.', 'Uygulamanın bölümleri arasında yüzen bir cam çubukla gezin. Mercek seçili simgeye ve etikete kayar. Bir bölümden ayrılıp geri döndüğünde panel kaldığın yeri korur.'),
+    }],
+  },
   {
     version: '3.1.5',
     date: '2026-12-06',

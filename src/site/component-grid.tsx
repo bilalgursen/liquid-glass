@@ -112,7 +112,7 @@ function Tile({ page, locale, index, wide = false, inspector = false }: { page: 
           wide && !inspector ? 'min-h-[320px] sm:min-h-[460px]' : wide ? 'min-h-[360px] px-5 sm:min-h-[520px] sm:px-6' : 'min-h-[280px] px-5 sm:min-h-[420px] sm:px-6'
         }`}
       >
-        {shown && <Demo />}
+        {shown && <Demo locale={locale} />}
       </div>
       {inspector && <Inspector locale={locale} />}
       <DocLink

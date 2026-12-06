@@ -29,6 +29,7 @@ One verb each. Nothing overlaps, so picking one takes a second.
 | Press | `GlassButton` | Clear or tinted glass button that swells under the pointer. `asChild` puts it on your own `<Link>`. Needs `@ui-sdk/core` and `@ui-sdk/react`. |
 | Merge | `GlassActionButton` | Async action button: its arrow is a separate droplet that melts into the body when pressed and stays merged through Deploying… → Deployed ✓. The kit's only gooey effect. |
 | Travel | `GlassTabs` | Segmented control whose selection travels as a lens. Ships `GlassLens` for your own Radix Tabs. Needs `@ui-sdk/core` and `@ui-sdk/react`. |
+| Navigate | `GlassTabBar` | Floating, labelled destinations for the main sections of an app. Each `GlassTabBarPanel` keeps its state and scroll position. Needs `@ui-sdk/core` and `@ui-sdk/react`. |
 | Flow | `GlassBadge` | One-word badge with its text flowing through the glass. |
 | Drag | `GlassSlideToConfirm` | Slide-to-confirm track: drag the glass thumb to the end to run one deliberate action (Sending… → Sent ✓); let go early and it springs back. |
 | Hold | `GlassCard` | A frosted glass card that holds your content while its rim bends what slides behind. `live` for moving backdrops. |

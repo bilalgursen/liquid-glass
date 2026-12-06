@@ -26,7 +26,8 @@ One need, one component. They never overlap.
 | --- | --- | --- | --- |
 | Press | One glass button, or a router link styled as one | `GlassButton` | `button` |
 | Merge | One async action whose result shows on the button (Deploy → Deploying… → Deployed ✓) | `GlassActionButton` | `action-button` |
-| Travel | Tabs or a segmented control with a sliding glass lens | `GlassTabs` | `tabs` |
+| Travel | A segmented control for a range or view | `GlassTabs` | `tabs` |
+| Navigate | A floating tab bar for the main sections of an app | `GlassTabBar` | `tab-bar` |
 | Flow | A one-word "New" badge with its text flowing through glass | `GlassBadge` | `badge` |
 | Drag | A deliberate action a stray tap must not trigger (Slide to send $240 → Sending… → Sent ✓) | `GlassSlideToConfirm` | `slide-to-confirm` |
 | Hold | A small card of content over colour, imagery or motion (a weather widget, a now-playing card) | `GlassCard` | `card` |
@@ -55,13 +56,14 @@ Everything except `GlassActionButton`, `GlassBadge`, `GlassSlideToConfirm` and `
 
 ## Import from the component's own file
 
-The index (`@/components/liquid-glass`) exports `GlassButton`, `GlassActionButton`, `GlassTabs`, `GlassBadge`, `GlassSlideToConfirm`, `GlassCard`, `GlassButtonGroup` and the building blocks. Everything else is imported from its own file.
+The index (`@/components/liquid-glass`) exports `GlassButton`, `GlassActionButton`, `GlassTabs`, `GlassTabBar`, `GlassTabBarPanel`, `GlassBadge`, `GlassSlideToConfirm`, `GlassCard`, `GlassButtonGroup` and the building blocks. Everything else is imported from its own file.
 
 | Component | Import from | Parts and main props |
 | --- | --- | --- |
 | `GlassButton` | index | `material` (`clear` \| `tinted`), `size`, `icon`, `iconPosition`, `tint`, `asChild` |
 | `GlassActionButton` | index | `onAction`, `pendingLabel`, `successLabel`, `resetAfter`, `size`, `sweep` (`true` or `{ change, from, colors }`: its success turns the whole page, as `sweepPage` does) |
 | `GlassTabs` | index | `options`, `value`, `onValueChange`, `aria-label`, `size` |
+| `GlassTabBar` | index or `glass-tab-bar` | `items` (value, label, icon, optional selectedIcon), `aria-label`, `value` / `defaultValue`, `onValueChange`, `placement`, `activation`, and a `GlassTabBarPanel` for each value |
 | `GlassSlideToConfirm` | index | `children` (the instruction, a string), `onConfirm`, `pendingLabel`, `successLabel`, `errorLabel`, `fillClassName`, `size` |
 | `GlassCard` | index | `blur` (`3px`), `tint` (`0.85` light, `0.62` dark), `live` when something moves behind it, `material` |
 | `GlassButtonGroup` | index | `GlassButtonGroupItem`, `GlassButtonGroupSeparator`, `GlassButtonGroupText`; `orientation`, `size`, `material`, `disabled` |

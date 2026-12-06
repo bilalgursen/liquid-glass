@@ -33,7 +33,7 @@
 import { useEffect, useRef } from 'react'
 
 import { drawAround } from './dom-snapshot'
-import { GlassStyles } from './glass-layer'
+import { GlassStyles, layerDrawListeners } from './glass-layer'
 import { SPRINGS, clamp, getGlassEngine, lerp, stepSpring, surfaceColorOf, type GlassView, type Rgb, type Spring } from './engine'
 
 /** One option is designed 80 units tall; the optics are scaled to the slider's 120-unit lens. */
@@ -99,7 +99,16 @@ function paintOptions(
     // Not a language tag: the default locale's rules apply.
   }
   const walk = (el: Element) => {
-    if (el instanceof HTMLCanvasElement || el.hasAttribute('data-glass-highlight')) return
+    if (el instanceof HTMLCanvasElement) {
+      // A tab bar already drew the backdrop into its own glass. Reuse that picture under
+      // the travelling lens; its other canvas is this lens itself.
+      if (el.parentElement === root && el.hasAttribute('data-glass-layer') && el.width && el.height) {
+        const r = el.getBoundingClientRect()
+        if (r.width && r.height) back.drawImage(el, r.left - o.left, r.top - o.top, r.width, r.height)
+      }
+      return
+    }
+    if (el.hasAttribute('data-glass-highlight')) return
     const st = getComputedStyle(el)
     if (st.display === 'none' || st.visibility === 'hidden') return
     const r = el.getBoundingClientRect()
@@ -176,6 +185,12 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
 
     let target: Box | null = null
     let active = false
+    // A tab bar has already drawn a textured track. Keep the lens's two textures until
+    // that track, the options on it, or their travelling/resting colours actually change.
+    const layer = root.querySelector<HTMLCanvasElement>(':scope > canvas[data-glass-layer]')
+    const surroundings = (layer && root.closest('[data-glass-tab-bar]')) || document.body
+    let pictureDirty = true
+    let paintedTrack = ''
     let pressed = false
     /** The one pointer a press follows: a second finger on the options changes nothing. */
     let finger = -1
@@ -268,6 +283,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       if (active || !target) return
       place(target)
       active = true
+      pictureDirty = true
     }
 
     const view: GlassView = {
@@ -366,9 +382,16 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
           edgeClear: 0,
           refraction: {
             paint: (back, front) => {
+              if (layer) {
+                const key = [back.canvas.width, back.canvas.height, front.canvas.width, front.canvas.height, padTop, root.hasAttribute('data-glass-traveling')].join('/')
+                if (!pictureDirty && paintedTrack === key) return false
+                pictureDirty = false
+                paintedTrack = key
+              }
               back.translate(padX, padTop)
               front.translate(padX, padTop)
               paintOptions(back, front, root, selectedColor, through, () => {
+                pictureDirty = true
                 view.dirty = true
                 engine.wake()
               })
@@ -386,7 +409,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
           reflection: {
             height: tall,
             paint: (around, reach) => {
-              drawAround(around, document.body, { left: box.left - padX, top: box.top - padTop, width: root.offsetWidth + 2 * padX, height: root.offsetHeight + padTop + padBottom }, reach, {
+              drawAround(around, surroundings, { left: box.left - padX, top: box.top - padTop, width: root.offsetWidth + 2 * padX, height: root.offsetHeight + padTop + padBottom }, reach, {
                 skip: (el) => el === canvas || el.hasAttribute('data-glass-skip'),
                 onStale: () => {
                   view.dirty = true
@@ -438,6 +461,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       return { x: b.left - a.left + w / 2, y: b.top - a.top + h / 2, w, h, r: r >= Math.min(w, h) / 2 - 0.5 ? null : r }
     }
     const sync = (slide: boolean) => {
+      pictureDirty = true
       const keepColor = selectedColor
       const old = target
       const next = measure()
@@ -579,9 +603,24 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
     })
     io.observe(root)
     const ro = new ResizeObserver(() => {
+      pictureDirty = true
       if (!active) sync(false)
     })
     ro.observe(root)
+    const repaint = () => {
+      pictureDirty = true
+      if (active) {
+        view.repaint = true
+        engine.wake()
+      }
+    }
+    const changes = layer && new MutationObserver((records) => {
+      if (records.some(({ target }) => !(target instanceof HTMLCanvasElement))) repaint()
+    })
+    if (layer && changes) {
+      changes.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'fill', 'stroke', 'd'] })
+      layerDrawListeners.set(layer, repaint)
+    }
     engine.add(view)
 
     return () => {
@@ -589,6 +628,8 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()
       ro.disconnect()
+      changes?.disconnect()
+      if (layer) layerDrawListeners.delete(layer)
       root.removeEventListener('pointerdown', onDown)
       root.removeEventListener('keydown', onKey, { capture: true })
       removeEventListener('pointermove', onMove)

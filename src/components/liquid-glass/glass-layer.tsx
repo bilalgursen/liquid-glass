@@ -214,6 +214,8 @@ const MAX_GROW_PX = 6
 /** Gap between the separated droplet and the body, as a share of the height. */
 const DROPLET_GAP = 0.25
 const lightOf = new WeakMap<Element, () => void>()
+/** @internal A lens on this layer needs a new picture when the material under it draws. */
+export const layerDrawListeners = new WeakMap<HTMLCanvasElement, () => void>()
 /**
  * Lights the glass layer of this host once, at its centre, with no press behind it: for glass
  * that has landed by itself (an item that has opened). A button takes the light of a press, a
@@ -1164,6 +1166,7 @@ export function GlassLayer({
         }
       },
       drawn: () => {
+        layerDrawListeners.get(canvas)?.()
         if (ready) return
         ready = true
         host.dataset.glassReady = ''
@@ -1242,6 +1245,12 @@ export function GlassLayer({
     ro.observe(host)
     // The host's owner resized it by hand and says so (see the top of this file).
     host.addEventListener('glass-measure', dirty)
+    // A different panel is now behind stationary glass, even if the last picture is fresh.
+    const repaint = () => {
+      page.stale = true
+      dirty()
+    }
+    host.addEventListener('glass-repaint', repaint)
     // Content changes (label, selected state) re-check the droplet and colours.
     const mo = new MutationObserver(dirty)
     mo.observe(host, {
@@ -1278,6 +1287,7 @@ export function GlassLayer({
       io.disconnect()
       ro.disconnect()
       host.removeEventListener('glass-measure', dirty)
+      host.removeEventListener('glass-repaint', repaint)
       mo.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
       target.removeEventListener('pointerdown', onDown)
@@ -1302,6 +1312,7 @@ export function GlassLayer({
       <GlassStyles />
       <canvas
         ref={canvasRef}
+        data-glass-layer=""
         aria-hidden
         style={{ position: 'absolute', zIndex: -1, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }}
       />
