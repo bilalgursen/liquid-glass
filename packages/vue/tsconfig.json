@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "jsx": "preserve",
+    "noEmit": true,
+    "types": ["vite/client"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue", "test/**/*.ts", "../../src/components/liquid-glass/engine.ts", "../../src/components/liquid-glass/dom-snapshot.ts", "../../src/components/liquid-glass/controls/glass/draw.ts", "../../src/components/liquid-glass/controls/glass/physics.ts", "../../src/components/liquid-glass/controls/glass/refractionMap.ts", "../../src/components/liquid-glass/controls/glass/runtime.ts", "../../src/components/liquid-glass/controls/glass/tokens.ts"]
+}

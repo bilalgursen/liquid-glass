@@ -1,0 +1,47 @@
+{
+  "name": "@unkn0wn1/liquid-glass-vue",
+  "version": "0.1.0",
+  "description": "Vue 3 port of Liquid Glass UI (bilalgursen/liquid-glass): glass buttons, switches and sliders drawn by the original WebGL2 engine, byte-for-byte.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "generate": "node scripts/generate-layer-core.mjs",
+    "typecheck": "node scripts/generate-layer-core.mjs --check && vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "build": "vite build && vue-tsc -p tsconfig.build.json && node scripts/build-css.mjs"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^21.0.4",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.47",
+    "vue-tsc": "^3.4.0"
+  }
+}
