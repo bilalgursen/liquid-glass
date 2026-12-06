@@ -9,6 +9,7 @@
 //   glass-layer.tsx → src/core/glass-layer-core.generated.ts (mountGlassLayer, GLASS_CSS, followGlass…)
 //   glass-badge.tsx → src/core/glass-badge-core.generated.ts (mountGlassBadge)
 //   glass-lens.tsx  → src/core/glass-lens-core.generated.ts  (mountGlassLens)
+//   glass-popup.tsx → src/core/glass-popup-core.generated.ts (createMorph, POPUP_CSS, SURFACE_CARD…)
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -150,6 +151,25 @@ ${body}
 }
 `,
   })
+}
+
+{
+  const file = 'glass-popup.tsx'
+  let src = readFileSync(resolve(repo, KIT, file), 'utf8')
+  src = src.replace(/^'use client'\n/, '')
+  src = src.replace(/^import \{[^}]*\} from 'react'\n/m, '')
+  if (/from 'react'/.test(src)) fail(file, 'React import not removed')
+  src = relink(src)
+  const layer = "import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'"
+  if (!src.includes(layer)) fail(file, 'glass-layer import changed')
+  src = src.replace(layer, "import { whenSettled, type GlassOptics } from './glass-layer-core.generated'")
+  const cutAt = src.indexOf('export const GlassPopupContext')
+  if (cutAt < 0) fail(file, 'GlassPopupContext not found')
+  src = src.slice(0, cutAt)
+  if (!src.includes('function createMorph(')) fail(file, 'createMorph not found')
+  src = src.replace('function createMorph(', 'export function createMorph(')
+  src = `${src.trimEnd()}\n\nexport { CSS as POPUP_CSS }\n`
+  targets.push({ out: 'src/core/glass-popup-core.generated.ts', text: `${banner(file)}${src}` })
 }
 
 const check = process.argv.includes('--check')

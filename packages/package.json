@@ -13,6 +13,6 @@
     "typecheck": "npm run typecheck -w @unkn0wn1/liquid-glass-vue && npm run typecheck -w @unkn0wn1/liquid-glass-nuxt",
     "test": "npm test -w @unkn0wn1/liquid-glass-vue",
     "build": "npm run build -w @unkn0wn1/liquid-glass-vue && npm run build -w @unkn0wn1/liquid-glass-nuxt && npm run build -w liquid-glass-playground",
-    "ci": "npm run check:engine && npm run typecheck && npm test && npm run build && npm run smoke -w liquid-glass-playground"
+    "ci": "npm run check:engine && npm run typecheck && npm test && npm run build && npm run smoke -w liquid-glass-playground && npm run chrome -w liquid-glass-playground"
   }
 }

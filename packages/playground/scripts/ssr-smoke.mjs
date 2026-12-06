@@ -24,7 +24,7 @@ const checks = {
   'switches (role=switch)': count(/role="switch"/g) === 2,
   'checkbox (role=checkbox)': count(/role="checkbox"/g) === 1,
   'range inputs': count(/type="range"/g) === 2,
-  'CSS fallbacks': count(/data-glass-fallback/g) === 8,
+  'CSS fallbacks': count(/data-glass-fallback/g) >= 8,
   'tabs (radiogroup)': count(/role="radiogroup"/g) === 1,
   'badge marquee': html.includes('data-glass-marquee'),
   'no glass drawn on the server': !html.includes('data-glass-ready'),
@@ -32,6 +32,12 @@ const checks = {
   'author credited': html.includes('Bilal Abdullah Gürşen'),
   'toolbar (button group)': /role="toolbar"/.test(html),
   'action button droplet': html.includes('data-glass-drop'),
+  'dialog trigger': html.includes('data-testid="open-dialog"'),
+  'search combobox': html.includes('role="combobox"'),
+  'slide (role=slider)': count(/role="slider"/g) >= 1,
+  'accordion trigger': html.includes('aria-expanded'),
+  'select listbox trigger': html.includes('aria-haspopup="listbox"'),
+  'toast live region on the server': html.includes('aria-live="polite"'),
 }
 const failed = Object.entries(checks).filter(([, ok]) => !ok)
 for (const [name, ok] of Object.entries(checks)) console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`)

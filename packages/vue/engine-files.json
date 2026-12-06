@@ -62,6 +62,16 @@
     "src/components/liquid-glass/glass-tabs.tsx": "packages/vue/src/components/GlassTabs.vue",
     "src/components/liquid-glass/glass-lens.tsx": "packages/vue/src/core/glass-lens-core.generated.ts (generated), packages/vue/src/components/GlassLens.vue",
     "src/components/liquid-glass/glass-badge.tsx": "packages/vue/src/core/glass-badge-core.generated.ts (generated), packages/vue/src/components/GlassBadge.vue",
-    "src/components/liquid-glass/glass-card.tsx": "packages/vue/src/components/GlassCard.vue"
+    "src/components/liquid-glass/glass-card.tsx": "packages/vue/src/components/GlassCard.vue",
+    "src/components/liquid-glass/glass-popup.tsx": "packages/vue/src/core/glass-popup-core.generated.ts (generated), packages/vue/src/components/popup.ts, GlassPopupAnchor.vue, GlassPopupSurface.vue, GlassPopupText.ts",
+    "src/components/liquid-glass/glass-popover.tsx": "packages/vue/src/components/GlassPopover.ts",
+    "src/components/liquid-glass/glass-menu.tsx": "packages/vue/src/components/GlassMenu.ts",
+    "src/components/liquid-glass/glass-dropdown-menu.tsx": "packages/vue/src/components/GlassDropdownMenu.ts",
+    "src/components/liquid-glass/glass-select.tsx": "packages/vue/src/components/GlassSelect.ts",
+    "src/components/liquid-glass/glass-dialog.tsx": "packages/vue/src/components/GlassDialog.ts",
+    "src/components/liquid-glass/glass-toast.tsx": "packages/vue/src/components/toast.ts",
+    "src/components/liquid-glass/glass-accordion.tsx": "packages/vue/src/components/GlassAccordion.ts",
+    "src/components/liquid-glass/glass-search.tsx": "packages/vue/src/components/GlassSearch.vue",
+    "src/components/liquid-glass/glass-slide-to-confirm.tsx": "packages/vue/src/components/GlassSlideToConfirm.vue"
   }
 }

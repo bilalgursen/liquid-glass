@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Demo of the Vue port. Every component here is auto-imported by the Nuxt module.
+import { toast } from '@unkn0wn1/liquid-glass-vue'
+
 const notifications = ref(true)
 const volume = ref(40)
 const remember = ref(true)
@@ -14,6 +16,19 @@ const views = [
 const save = () => new Promise<void>((resolve) => setTimeout(() => (saves.value++, resolve()), 900))
 const publish = () => new Promise<void>((resolve) => setTimeout(resolve, 900))
 const published = ref(0)
+const role = ref<string | null>(null)
+const roles = [
+  { value: 'admin', label: 'Admin' },
+  { value: 'editor', label: 'Editor' },
+  { value: 'viewer', label: 'Viewer' },
+]
+const accordion = ref<string | null>('one')
+const searchLayers = [
+  { value: 'people', label: 'People', items: [{ value: 'ada', label: 'Ada Lovelace', description: 'Mathematician' }, { value: 'alan', label: 'Alan Turing', description: 'Computer scientist' }] },
+  { value: 'places', label: 'Places', items: [{ value: 'bath', label: 'Bath' }, { value: 'york', label: 'York' }] },
+]
+const notify = () => toast('Event created', { description: 'The invite is on its way.' })
+const confirmGift = () => new Promise<void>((resolve) => setTimeout(resolve, 600))
 </script>
 
 <template>
@@ -59,6 +74,60 @@ const published = ref(0)
         </div>
       </div>
       <p class="lg-state" data-testid="state">notifications={{ notifications }} volume={{ volume }} remember={{ remember }} saves={{ saves }} view={{ view }} published={{ published }}</p>
+    </section>
+
+    <section class="lg-stage" aria-label="Library">
+      <div class="lg-row">
+        <GlassDialog>
+          <GlassDialogTrigger data-testid="open-dialog">Open dialog</GlassDialogTrigger>
+          <GlassDialogContent>
+            <GlassDialogTitle>Leave this page?</GlassDialogTitle>
+            <GlassDialogDescription>Your draft stays in this tab until you come back.</GlassDialogDescription>
+            <GlassDialogFooter>
+              <GlassDialogClose>Stay</GlassDialogClose>
+              <GlassDialogClose variant="solid">Leave</GlassDialogClose>
+            </GlassDialogFooter>
+          </GlassDialogContent>
+        </GlassDialog>
+        <GlassPopover>
+          <GlassPopoverTrigger data-testid="open-popover">Remind me</GlassPopoverTrigger>
+          <GlassPopoverContent>
+            <GlassPopoverTitle>Remind me</GlassPopoverTitle>
+            <GlassPopoverClose>In an hour</GlassPopoverClose>
+          </GlassPopoverContent>
+        </GlassPopover>
+        <GlassMenu>
+          <GlassMenuTrigger data-testid="open-menu" aria-label="More">More</GlassMenuTrigger>
+          <GlassMenuContent>
+            <GlassMenuItem>Save to library</GlassMenuItem>
+            <GlassMenuSeparator />
+            <GlassMenuItem destructive>Delete</GlassMenuItem>
+          </GlassMenuContent>
+        </GlassMenu>
+        <GlassDropdownMenu>
+          <GlassDropdownMenuTrigger data-testid="open-dropdown">Options</GlassDropdownMenuTrigger>
+          <GlassDropdownMenuContent>
+            <GlassDropdownMenuItem>Rename</GlassDropdownMenuItem>
+            <GlassDropdownMenuSeparator />
+            <GlassDropdownMenuItem destructive>Delete</GlassDropdownMenuItem>
+          </GlassDropdownMenuContent>
+        </GlassDropdownMenu>
+        <GlassButton data-testid="toast-trigger" :on-click="notify">Toast</GlassButton>
+      </div>
+      <GlassSelect v-model="role" label="Role" placeholder="Pick a role" :options="roles" name="role" data-testid="select" />
+      <GlassAccordion v-model="accordion" data-testid="accordion">
+        <GlassAccordionItem value="one">
+          <GlassAccordionTrigger>What is this?</GlassAccordionTrigger>
+          <GlassAccordionContent>A Vue port of Liquid Glass UI.</GlassAccordionContent>
+        </GlassAccordionItem>
+        <GlassAccordionItem value="two">
+          <GlassAccordionTrigger>Does it work without WebGL?</GlassAccordionTrigger>
+          <GlassAccordionContent>Yes. The CSS fallback stays until the glass can draw.</GlassAccordionContent>
+        </GlassAccordionItem>
+      </GlassAccordion>
+      <GlassSearch class="w-full max-w-xl" label="Search" placeholder="Search people or places" :layers="searchLayers" data-testid="search" />
+      <GlassSlideToConfirm data-testid="slide" :on-confirm="confirmGift">Slide to send</GlassSlideToConfirm>
+      <GlassToaster title="Notifications" aria-label="Notifications" />
     </section>
 
     <section class="lg-stage lg-dark" data-theme="dark" aria-label="Dark">

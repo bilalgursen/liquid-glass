@@ -23,8 +23,13 @@ copyright kept (see [LICENSE](./LICENSE)).
 | `GlassActionButton` | `glass-action-button.tsx` (merge) | ported, verified in a browser |
 | `GlassButtonGroup` (+ Item, Separator, Text) | `glass-button-group.tsx` (share) | ported, verified in a browser |
 | `GlassLayer`, `GlassSwap`, `GlassReveal` | `glass-layer.tsx` building blocks | ported |
-| Slide to Confirm, Search, Dialog, Accordion, Toast, Popover / Menu / Select / Dropdown (GlassPopup) | | not ported yet |
-| `sweepPage` (used by Action Button's `sweep`) | `glass-sweep.ts` | the engine file is used byte-for-byte; the Vue button calls it. A page-level demo of the wave itself is not ported |
+| `GlassDialog` (+ Trigger, Content, Title, Description, Footer, Close) | `glass-dialog.tsx` | ported: focus trap, Escape, Teleport (SSR-safe), alert mode (no light dismiss) |
+| `GlassAccordion` (+ Item, Trigger, Content, Previous, Next, Close) | `glass-accordion.tsx` | ported: single/multiple, ARIA expanded/region. The engine-written-every-frame pill morph is a CSS open/close, not the full spring resize |
+| `GlassToaster` / `GlassToast` / `toast()` | `glass-toast.tsx` | ported: createToaster, live region. The page-gather / haze stack is not ported |
+| `GlassPopover`, `GlassMenu`, `GlassSelect`, `GlassDropdownMenu` | `glass-popup.tsx` + the four wrappers | ported: createMorph is generated from upstream, Teleport, focus, Escape, roving tabindex (Menu), listbox (Select) |
+| `GlassSearch` | `glass-search.tsx` | ported: combobox, ranking, async layers, chips, droplet hosts. Height spring / flowing placeholder are simplified |
+| `GlassSlideToConfirm` | `glass-slide-to-confirm.tsx` | ported: pointer, flick, Space/Enter hold, pending/success live region. Membrane bulge, fill neck and chevron-to-check morph are simplified |
+| `sweepPage`, `sweepFrom`, `warmSweep`, `pullPage`, `SWEEP` | `glass-sweep.ts` | re-exported from the engine file, used byte-for-byte (also called by Action Button) |
 
 ## Use
 
@@ -106,7 +111,7 @@ Upstream takes keyboard, focus, ARIA and form behaviour from UI SDK (React only)
 
 - Engine and shader files (listed with hashes in `engine-files.json`) are imported from
   `src/components/liquid-glass/` where upstream keeps them. `npm run check:engine` fails if any differs.
-- `GlassLayer`, `GlassBadge` and `GlassLens` are thin React shells around plain DOM/engine code. That
+- `GlassLayer`, `GlassBadge`, `GlassLens` and the vanilla `createMorph` in `glass-popup.tsx` are thin React shells around plain DOM/engine code. That
   code is **generated** from the upstream `.tsx` files (`scripts/generate-layer-core.mjs`) rather
   than hand-ported, so upstream fixes flow in on the next sync.
 - A weekly GitHub Action (`.github/workflows/upstream-sync.yml`) opens a PR when upstream changes an

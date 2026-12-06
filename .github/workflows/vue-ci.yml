@@ -1,5 +1,5 @@
 # Checks the Vue port: engine files still byte-for-byte upstream, generated GlassLayer core fresh,
-# typecheck, unit + SSR/hydration tests, package builds, and a Nuxt SSR smoke test.
+# typecheck, unit + SSR/hydration tests, package builds, a Nuxt SSR smoke test, and a headless Chrome check of the new components.
 name: Vue port CI
 on:
   pull_request:
@@ -24,4 +24,8 @@ jobs:
           cache: npm
           cache-dependency-path: packages/package-lock.json
       - run: npm ci
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
       - run: npm run ci
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
