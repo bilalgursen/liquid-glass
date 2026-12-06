@@ -553,8 +553,8 @@ export function Toolbar() {
       {
         type: 'p',
         text: t(
-          'The skill teaches an agent which component fits which need, the install command, the props, and the rule that matters most: copy the files verbatim and customise only through props and classes.',
-          'Skill, ajana hangi bileşenin hangi ihtiyaca uyduğunu, kurulum komutunu, prop\'ları ve en önemli kuralı öğretir: dosyaları birebir kopyala, yalnız prop ve sınıflarla özelleştir.',
+          'The skill teaches an agent which component fits which need, the pinned install command, the props, and the rule that matters most: copy the component files as they are and customise only through props and classes. Demo copy, sample events and URLs are usage samples, not content to paste into an app.',
+          'Skill, ajana hangi bileşenin hangi ihtiyaca uyduğunu, sabitlenmiş kurulum komutunu, prop\'ları ve en önemli kuralı öğretir: bileşen dosyalarını olduğu gibi kopyala, yalnız prop ve sınıflarla özelleştir. Demo metinleri, örnek olaylar ve URL\'ler kullanım örnekleridir; bir uygulamaya yapıştırılacak içerik değildir.',
         ),
       },
       h('A prompt that works', 'İşe yarayan bir istem'),
@@ -563,7 +563,7 @@ export function Toolbar() {
         title: 'prompt',
         code: `Add a glass "Deploy" button that shows Deploying… then Deployed ✓.
 Use Liquid Glass UI (https://liquidglass.onemorethink.dev/llms.txt):
-install it with the shadcn CLI, use its GlassActionButton as documented,
+install it with npx shadcn@4.24.1 add (never @latest), use its GlassActionButton as documented,
 and do not modify the files in components/liquid-glass/.`,
       },
     ],
@@ -3206,6 +3206,37 @@ export type Release = {
 export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed']
 
 export const RELEASES: Release[] = [
+  {
+    version: '3.1.5',
+    date: '2026-12-06',
+    title: t('Demos and the skill copy component usage, not demo filler; install pins shadcn.', 'Demolar ve skill bileşen kullanımını kopyalıyor, demo doldurmasını değil; kurulum shadcn\'i sabitliyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        page: 'card',
+        text: t(
+          'The Card example is a calendar of ordinary events (Design review, Team standup). Sample copy in a demo is usage only: replace it with your own.',
+          'Card örneği sıradan takvim olayları (Design review, Team standup). Demodaki örnek metin yalnız kullanımdır: kendi metninle değiştir.',
+        ),
+      },
+      {
+        kind: 'fixed',
+        page: 'button',
+        text: t(
+          'The asChild example puts the glass on a docs link, so it shows the pattern without demo-only filler.',
+          'asChild örneği camı bir doküman bağlantısının üstüne koyuyor; kalıbı demo doldurması olmadan gösteriyor.',
+        ),
+      },
+      {
+        kind: 'fixed',
+        page: 'ai',
+        text: t(
+          'The skill installs with `shadcn@4.24.1` (not `@latest`). It tells agents to copy component usage (imports, props, composition), not demo filler.',
+          'Skill `shadcn@4.24.1` ile kuruluyor (`@latest` değil). Ajanlara bileşen kullanımını (içe aktarmalar, prop\'lar, kompozisyon) kopyalamasını söylüyor; demo doldurmasını değil.',
+        ),
+      },
+    ],
+  },
   {
     version: '3.1.4',
     date: '2026-12-06',

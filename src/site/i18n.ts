@@ -2,6 +2,10 @@
 // Plain TS (no React): also imported by vite.config.ts to list the pages to prerender.
 export const SITE_ORIGIN = 'https://liquidglass.onemorethink.dev'
 export const REPO_URL = 'https://github.com/bilalgursen/liquid-glass'
+/** Pinned shadcn CLI. Never `@latest` in install commands the skill or docs emit. */
+export const SHADCN_VERSION = '4.24.1'
+/** Kit sources at this commit (the component files this change does not edit). */
+export const SOURCE_REF = '240f035e2157ef829b8855ea11abe10dda4d57c6'
 
 export const LOCALES = ['en', 'tr'] as const
 export type Locale = (typeof LOCALES)[number]
@@ -21,8 +25,8 @@ export type PackageManager = (typeof PACKAGE_MANAGERS)[number]
 
 const RUNNERS: Record<PackageManager, string> = { pnpm: 'pnpm dlx', npm: 'npx', yarn: 'yarn dlx', bun: 'bunx --bun' }
 
-/** The shadcn CLI command that installs one registry item. */
-export const installCommand = (item: string, pm: PackageManager = 'npm') => `${RUNNERS[pm]} shadcn@latest add ${SITE_ORIGIN}/r/${item}.json`
+/** The shadcn CLI command that installs one registry item (pinned CLI). */
+export const installCommand = (item: string, pm: PackageManager = 'npm') => `${RUNNERS[pm]} shadcn@${SHADCN_VERSION} add ${SITE_ORIGIN}/r/${item}.json`
 
 /** A localized string. */
 export type L = { en: string; tr: string }

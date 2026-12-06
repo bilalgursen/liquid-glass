@@ -53,7 +53,7 @@ export default function Demo() {
 - Every button of a dense form: keep the glass for the action that matters.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/button.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/button.json
 ```
 
 > The button underneath is UI SDK's, so Button needs `@ui-sdk/core` and `@ui-sdk/react`. Return a Promise from `onClick` and the button stays pending until it settles: it ignores further presses and says so to screen readers. The install command adds both packages at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -225,12 +225,12 @@ export default function Demo() {
   return (
     <div className="flex flex-col items-center gap-6 text-center">
       <div>
-        <p className="text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">Free and open source</p>
-        <p className="mt-2 text-base text-neutral-600 dark:text-neutral-400">MIT licensed. Copy the files, they are yours.</p>
+        <p className="text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">Your own element</p>
+        <p className="mt-2 text-base text-neutral-600 dark:text-neutral-400">asChild puts the glass on a link. Navigation stays yours.</p>
       </div>
       <GlassButton asChild material="tinted" size="lg" icon={<HugeiconsIcon icon={ArrowUpRight01Icon} />} className="bg-violet-600 text-white">
-        <a href="https://github.com/bilalgursen/liquid-glass" target="_blank" rel="noreferrer">
-          Star on GitHub
+        <a href="/docs">
+          Read the docs
         </a>
       </GlassButton>
     </div>
@@ -443,7 +443,7 @@ export default function Demo() {
 - More than one per screen: the droplet is the kit's one gooey effect, keep it special.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/action-button.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/action-button.json
 ```
 
 ## Usage
@@ -629,7 +629,7 @@ export default function Demo() {
 - Long lists of options: use a select.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/tabs.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/tabs.json
 ```
 
 > The behaviour (one tab stop, arrow keys, a hidden radio per option for forms) comes from UI SDK's segmented control, so Tabs needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -818,7 +818,7 @@ export default function Demo() {
 - Several on one screen: the motion competes.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/badge.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/badge.json
 ```
 
 ## Usage
@@ -1144,7 +1144,7 @@ export default function Demo() {
 - Consequences people must read first: use a dialog.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/slide-to-confirm.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/slide-to-confirm.json
 ```
 
 ## Usage
@@ -1286,8 +1286,8 @@ function useToday() {
 export default function Demo() {
   const today = useToday()
   const events = [
-    { title: 'Visit my GitHub', note: 'github.com/bilalgursen', href: 'https://github.com/bilalgursen', colour: '#0a84ff' },
-    { title: 'Star liquid-glass', note: 'Leave a star on the repo', href: 'https://github.com/bilalgursen/liquid-glass', colour: '#ff6b3d' },
+    { title: 'Design review', note: '10:00 · Studio', href: '/calendar/design-review', colour: '#0a84ff' },
+    { title: 'Team standup', note: '14:30 · Room 4', href: '/calendar/standup', colour: '#ff6b3d' },
   ]
   return (
     // Where the two cards do not fit side by side (a phone), only the first one shows, centred on the two rows.
@@ -1321,7 +1321,7 @@ export default function Demo() {
         <ul className="flex flex-col gap-2">
           {events.map((e) => (
             <li key={e.title}>
-              <a href={e.href} target="_blank" rel="noreferrer" className="flex items-stretch gap-2.5 rounded-sm">
+              <a href={e.href} className="flex items-stretch gap-2.5 rounded-sm">
                 <span className="w-1 shrink-0 rounded-full" style={{ background: e.colour }} />
                 <span>
                   <span className="block text-[13px] leading-tight font-semibold">{e.title}</span>
@@ -1349,7 +1349,7 @@ export default function Demo() {
 - One clickable action: use GlassButton.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/card.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/card.json
 ```
 
 ## Usage
@@ -1530,7 +1530,7 @@ export default function Demo() {
 - Confirming one action: that is Slide to Confirm.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/slider.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/slider.json
 ```
 
 > Slider, Switch and Checkbox are drawn by their own renderer, in plain WebGL2 with no graphics library, and take their behaviour (keyboard, the label, the input a form reads) from UI SDK: `@ui-sdk/core` and `@ui-sdk/react`. The install command adds both; UI SDK is in beta, so it is added at the exact version this was built on.
@@ -1622,7 +1622,7 @@ export default function Demo() {
 - More than two states: use Tabs.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/switch.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/switch.json
 ```
 
 ## Usage
@@ -1715,7 +1715,7 @@ export default function Demo() {
 - One choice out of several: use Tabs.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/checkbox.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/checkbox.json
 ```
 
 ## Usage
@@ -1836,7 +1836,7 @@ export default function Demo() {
 - Several of these on one screen: one stretching list is a moment, a form full of them is noise.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/select.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/select.json
 ```
 
 > The behaviour (keyboard, typeahead, focus, positioning, ARIA) comes from UI SDK, so Select needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -2025,7 +2025,7 @@ export default function Demo() {
 - Unrelated actions: one body says they belong together.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/button-group.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/button-group.json
 ```
 
 > The group is a toolbar, and its behaviour (one tab stop, the arrow keys between its items, disabled items that stay reachable, ARIA) comes from UI SDK, so Button Group needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -2292,7 +2292,7 @@ export default function Demo() {
 - Several of these on one screen: one stretching list is a moment, many are noise.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/dropdown-menu.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/dropdown-menu.json
 ```
 
 > The behaviour (keyboard, typeahead, focus, positioning, ARIA) comes from UI SDK, so Dropdown Menu needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -2612,7 +2612,7 @@ export default function Demo() {
 - A hint shown on hover: the button is hidden while the popover is out, so it must be pressed.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/popover.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/popover.json
 ```
 
 > The behaviour (the top layer, positioning, focus, Escape, the outside press, ARIA) comes from UI SDK, so Popover needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -2789,7 +2789,7 @@ export default function Demo() {
 - A short form or a note about one control: use Popover.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/menu.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/menu.json
 ```
 
 > The behaviour (keyboard, typeahead, focus, submenus, positioning, ARIA) comes from UI SDK, so Menu needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -3242,7 +3242,7 @@ export default function Demo() {
 - Filtering one list of one kind of thing: a plain input does it. The layers are the point here.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/search.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/search.json
 ```
 
 > The behaviour (the list, the highlight and arrow keys, Enter, the announcements, ARIA) comes from UI SDK's Command, so Search needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -3389,7 +3389,7 @@ export default function Demo() {
   }, [room])
   return (
     <div className="relative isolate flex h-[24rem] w-full max-w-xl items-center justify-center">
-      {/* The field and its button on one row, the same height (one under the other on a phone). The
+      {/* The field and its button on one row, the same height (both `lg`, 48 px) (one under the other on a phone). The
           label above the field and the message below it are placed off its edges, so the row is
           laid out by the two alone. */}
       <form
@@ -3405,6 +3405,7 @@ export default function Demo() {
           <Field name="email" className="relative">
             <FieldLabel className="absolute bottom-full mb-2 px-4 text-sm font-medium text-neutral-900 dark:text-white">Email</FieldLabel>
             <GlassInput
+              size="lg"
               type="email"
               required
               autoComplete="email"
@@ -3430,7 +3431,7 @@ export default function Demo() {
           ref={slot}
           className={`max-sm:self-center transition-transform duration-[250ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${room ? 'max-sm:translate-y-11' : ''}`}
         >
-          <GlassButton type="submit">
+          <GlassButton type="submit" size="lg">
             {subscribed ? 'Subscribed' : 'Subscribe'}
           </GlassButton>
         </div>
@@ -3453,7 +3454,7 @@ export default function Demo() {
 - Long text over several lines: a textarea.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/input.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/input.json
 ```
 
 > The behaviour (the native field, the form it is in, UI SDK's Field and its label and errors, and the reason each change is made) comes from UI SDK's Input, so Input needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -3596,7 +3597,7 @@ export default function Demo() {
 - Asking before something common that can be undone (moving a file to the trash), or anything as the page loads: ask only before what cannot be taken back.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/dialog.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/dialog.json
 ```
 
 > The behaviour (the top layer, the inert page, the focus trap, Escape, the outside press, forms, ARIA) comes from UI SDK, so Dialog needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -4038,7 +4039,7 @@ export default function Demo() {
 - Content everyone needs to read: do not hide it behind a press.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/accordion.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/accordion.json
 ```
 
 > The behaviour (which items are open, the keyboard, the headings, ARIA, find in page) comes from UI SDK, so Accordion needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -4292,7 +4293,7 @@ export default function Demo() {
 - Every row checked or every key typed: the page leaning in marks a moment, and a moment that repeats is noise. Keep such toasts rare, or give the toaster `gather={false}`.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/toast.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/toast.json
 ```
 
 > The behaviour (the queue and its timers, the top layer, the stack's measures, the swipe, F6 and Escape, the announcements to screen readers) comes from UI SDK, so Toast needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
@@ -4642,7 +4643,7 @@ export default function Demo() {
 - News nobody asked for: that is Toast. Its page leans in the same way, and stays the same page.
 
 ```bash
-npx shadcn@latest add https://liquidglass.onemorethink.dev/r/sweep.json
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/sweep.json
 ```
 
 > Sweep needs no package and is not a React component: it is a function you call. The turn is a view transition (the View Transitions API), and the wave and the lean are drawn with WebGL. Where one of them is missing, or with reduced motion on, `sweepPage` plays nothing and returns `false`: turn the page yourself, as the examples do. It brings its own CSS, added to the page on the first sweep.

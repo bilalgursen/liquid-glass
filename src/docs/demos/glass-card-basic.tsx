@@ -52,8 +52,8 @@ function useToday() {
 export default function Demo() {
   const today = useToday()
   const events = [
-    { title: 'Visit my GitHub', note: 'github.com/bilalgursen', href: 'https://github.com/bilalgursen', colour: '#0a84ff' },
-    { title: 'Star liquid-glass', note: 'Leave a star on the repo', href: 'https://github.com/bilalgursen/liquid-glass', colour: '#ff6b3d' },
+    { title: 'Design review', note: '10:00 · Studio', href: '/calendar/design-review', colour: '#0a84ff' },
+    { title: 'Team standup', note: '14:30 · Room 4', href: '/calendar/standup', colour: '#ff6b3d' },
   ]
   return (
     // Where the two cards do not fit side by side (a phone), only the first one shows, centred on the two rows.
@@ -87,7 +87,7 @@ export default function Demo() {
         <ul className="flex flex-col gap-2">
           {events.map((e) => (
             <li key={e.title}>
-              <a href={e.href} target="_blank" rel="noreferrer" className="flex items-stretch gap-2.5 rounded-sm">
+              <a href={e.href} className="flex items-stretch gap-2.5 rounded-sm">
                 <span className="w-1 shrink-0 rounded-full" style={{ background: e.colour }} />
                 <span>
                   <span className="block text-[13px] leading-tight font-semibold">{e.title}</span>
