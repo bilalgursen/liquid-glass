@@ -5,10 +5,7 @@ import { useEffect, useState } from 'react'
 
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger } from '@/components/liquid-glass/glass-dialog'
 
-// Development only (a 404 in production): GlassDialog, the morphing popup (GlassPopup with
-// `opening: 'morph'`, as Popover and the Dropdown Menu's Options) on a Dialog. The motion is
-// theirs and is tuned in /popover-lab; here only where the button stands, and so how far the
-// glass has to travel, and which way it comes in, is.
+// Development-only preview of GlassDialog over a patterned backdrop.
 export const Route = createFileRoute('/{-$locale}/dialog-lab')({
   beforeLoad: () => {
     if (!import.meta.env.DEV) throw notFound()
@@ -76,9 +73,6 @@ const COPY = {
     place: 'Where the button stands',
     places: { middle: 'Middle', below: 'Below', corner: 'Corner' },
     dim: 'Dim the page',
-    from: 'Comes from',
-    froms: { top: 'Above', bottom: 'Below' },
-    note: 'The motion and the glass are Popover\'s own (`opening: morph`): tune it in /popover-lab.',
     words: ['Projects', 'Atlas', 'Harbour', 'Field notes'],
   },
   tr: {
@@ -93,9 +87,6 @@ const COPY = {
     place: 'Butonun durduğu yer',
     places: { middle: 'Ortada', below: 'Altta', corner: 'Köşede' },
     dim: 'Sayfayı karart',
-    from: 'Geliş yönü',
-    froms: { top: 'Yukarıdan', bottom: 'Aşağıdan' },
-    note: 'Hareket ve cam Popover\'ın kendisidir (`opening: morph`): onu /popover-lab\'de ayarla.',
     words: ['Projeler', 'Atlas', 'Liman', 'Saha notları'],
   },
 }
@@ -108,7 +99,6 @@ function DialogLab() {
   const [loop, setLoop] = useState(false)
   const [place, setPlace] = useState<Place>('middle')
   const [dim, setDim] = useState(true)
-  const [from, setFrom] = useState<'top' | 'bottom'>('bottom')
 
   // The slowed clock, for as long as the lab is on screen.
   useEffect(() => {
@@ -155,12 +145,12 @@ function DialogLab() {
       </div>
       <div className={`absolute ${SPOT[place]}`}>
         {/* While it opens and closes by itself, a press on a control must not close it. */}
-        <GlassDialog from={from} open={open} onOpenChange={(next: boolean) => !loop && setOpen(next)}>
+        <GlassDialog open={open} onOpenChange={(next: boolean) => !loop && setOpen(next)}>
           <GlassDialogTrigger>
             <HugeiconsIcon icon={Delete02Icon} />
             {t.trigger}
           </GlassDialogTrigger>
-          <GlassDialogContent dim={dim}>
+          <GlassDialogContent dim={dim ? undefined : 0}>
             <GlassDialogTitle>{t.title}</GlassDialogTitle>
             <GlassDialogDescription>{t.description}</GlassDialogDescription>
             <GlassDialogFooter>
@@ -197,21 +187,10 @@ function DialogLab() {
             ))}
           </span>
         </div>
-        <div className="flex items-center justify-between gap-2">
-          <span>{t.from}</span>
-          <span className="flex gap-1">
-            {(['top', 'bottom'] as const).map((f) => (
-              <button key={f} type="button" aria-pressed={from === f} onClick={() => setFrom(f)} className={choice(from === f)}>
-                {t.froms[f]}
-              </button>
-            ))}
-          </span>
-        </div>
         <label className="flex items-center justify-between gap-2">
           <span>{t.dim}</span>
           <input type="checkbox" checked={dim} onChange={(e) => setDim(e.target.checked)} />
         </label>
-        <p className="text-micro text-muted-foreground">{t.note}</p>
       </aside>
     </main>
   )
