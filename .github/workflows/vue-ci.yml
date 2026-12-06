@@ -1,0 +1,27 @@
+# Checks the Vue port: engine files still byte-for-byte upstream, generated GlassLayer core fresh,
+# typecheck, unit + SSR/hydration tests, package builds, and a Nuxt SSR smoke test.
+name: Vue port CI
+on:
+  pull_request:
+    paths: ['packages/**', 'src/components/liquid-glass/**', '.github/workflows/vue-ci.yml']
+  push:
+    branches: [main]
+    paths: ['packages/**', 'src/components/liquid-glass/**', '.github/workflows/vue-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/package-lock.json
+      - run: npm ci
+      - run: npm run ci

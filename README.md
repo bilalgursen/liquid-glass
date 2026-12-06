@@ -1,5 +1,11 @@
 # Liquid Glass UI
 
+> **This fork adds a Vue 3 / Nuxt port** in [`packages/`](./packages/vue/README.md): `@unkn0wn1/liquid-glass-vue`
+> and the `@unkn0wn1/liquid-glass-nuxt` module. Liquid Glass UI is the work of
+> **[Bilal Abdullah Gürşen](https://github.com/bilalgursen)** ([original repo](https://github.com/bilalgursen/liquid-glass)); the port uses his
+> WebGL2 engine and shaders byte-for-byte and only rewrites the React wrappers. Unofficial, MIT,
+> original copyright kept. Everything below is the upstream README.
+
 **Docs:** https://liquidglass.onemorethink.dev · [Türkçe](https://liquidglass.onemorethink.dev/tr) · **For AI:** [llms.txt](https://liquidglass.onemorethink.dev/llms.txt)
 
 Glass components for React, drawn in WebGL2, with behaviour from UI SDK. Each is named for the one thing it does: **press**, **merge**, **travel**, **flow**, **drag**, **hold**. Copy a file, get exactly what the demo shows. MIT.
