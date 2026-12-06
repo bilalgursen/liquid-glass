@@ -1,0 +1,31 @@
+{
+  "name": "@unkn0wn1/liquid-glass-nuxt",
+  "version": "0.1.0",
+  "description": "Nuxt module for @unkn0wn1/liquid-glass-vue: registers the glass components (SSR-safe, glass drawn client-side only) and their CSS.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "main": "./dist/module.js",
+  "types": "./dist/module.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/module.d.ts",
+      "import": "./dist/module.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@unkn0wn1/liquid-glass-vue": "0.1.0",
+    "@nuxt/kit": "^4.7.1"
+  },
+  "devDependencies": {
+    "@nuxt/schema": "^4.7.1",
+    "typescript": "~5.9"
+  }
+}
