@@ -20,8 +20,11 @@ copyright kept (see [LICENSE](./LICENSE)).
 | `GlassCard` | `glass-card.tsx` (hold) | ported, verified in a browser |
 | `GlassBadge` | `glass-badge.tsx` (flow) | ported, verified in a browser |
 | `GlassTabs` + `GlassLens` | `glass-tabs.tsx`, `glass-lens.tsx` (travel) | ported, verified in a browser |
-| `GlassLayer`, `GlassSwap` | `glass-layer.tsx` building blocks | ported |
-| Action Button, Slide to Confirm, Button Group, Search, Dialog, Accordion, Toast, Popover / Menu / Select / Dropdown (GlassPopup), `sweepPage` | | not ported yet |
+| `GlassActionButton` | `glass-action-button.tsx` (merge) | ported, verified in a browser |
+| `GlassButtonGroup` (+ Item, Separator, Text) | `glass-button-group.tsx` (share) | ported, verified in a browser |
+| `GlassLayer`, `GlassSwap`, `GlassReveal` | `glass-layer.tsx` building blocks | ported |
+| Slide to Confirm, Search, Dialog, Accordion, Toast, Popover / Menu / Select / Dropdown (GlassPopup) | | not ported yet |
+| `sweepPage` (used by Action Button's `sweep`) | `glass-sweep.ts` | the engine file is used byte-for-byte; the Vue button calls it. A page-level demo of the wave itself is not ported |
 
 ## Use
 
@@ -46,6 +49,12 @@ createApp(App).use(LiquidGlass).mount('#app') // or import components one by one
 <GlassRangeSlider v-model="volume" label="Volume" start-icon="volume" />
 <GlassCheckbox v-model="remember" />
 <GlassTabs v-model="view" aria-label="View" :options="[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }]" />
+<GlassButtonGroup aria-label="Message">
+  <GlassButtonGroupItem>Archive</GlassButtonGroupItem>
+  <GlassButtonGroupSeparator />
+  <GlassButtonGroupItem reveal="More">···</GlassButtonGroupItem>
+</GlassButtonGroup>
+<GlassActionButton pending-label="Deploying" success-label="Deployed" :on-action="deploy">Deploy</GlassActionButton>
 <GlassCard class="w-64 p-5">…</GlassCard>
 <GlassBadge>New</GlassBadge>
 ```
@@ -84,6 +93,14 @@ Upstream takes keyboard, focus, ARIA and form behaviour from UI SDK (React only)
   PageUp/PageDown by a tenth), the label, screen-reader gestures and form submission.
 - **Tabs**: a WAI-ARIA radio group with a roving tabindex; arrows / Home / End move the selection
   (skipping disabled options), `name` submits through a hidden input.
+- **Button Group**: a WAI-ARIA toolbar with one tab stop; arrows / Home / End move between items
+  (wrapping unless `loop` is false). Disabled items stay reachable (`aria-disabled`) so a disabled
+  group keeps its tab stop. Nested groups are `role="group"` inside the same toolbar.
+- **Action Button**: a native `<button>`; `onAction` may return a Promise, and the button stays
+  pending (`aria-busy`, `aria-disabled`, no second press) until it settles. Failures are announced
+  with `errorLabel` on a `role="status"` live region. `sweep` calls upstream `sweepPage` (the page
+  leans in, then a band of colour crosses it). Vue 3.5 has no `flushSync`; the success and `change`
+  wait a tick so the new page is in the DOM before the view transition captures it.
 
 ## How the port stays in step with upstream
 

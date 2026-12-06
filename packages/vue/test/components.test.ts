@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createSSRApp, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
-import { Checkbox, GlassBadge, GlassButton, GlassCard, GlassSwap, GlassTabs, RangeSlider, Switch } from '../src'
+import { Checkbox, GlassActionButton, GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassButtonGroupText, GlassCard, GlassSwap, GlassTabs, RangeSlider, Switch } from '../src'
 
 const flush = async () => {
   await nextTick()
@@ -181,6 +181,133 @@ describe('GlassTabs', () => {
   })
 })
 
+
+describe('GlassButtonGroup', () => {
+  const Group = {
+    props: { disabled: { type: Boolean, default: false }, loop: { type: Boolean, default: true } },
+    setup: (p: { disabled?: boolean; loop?: boolean }) => () =>
+      h(GlassButtonGroup, { 'aria-label': 'Message', disabled: p.disabled, loop: p.loop }, () => [
+        h(GlassButtonGroupItem, null, () => 'Archive'),
+        h(GlassButtonGroupItem, null, () => 'Report'),
+        h(GlassButtonGroupSeparator),
+        h(GlassButtonGroupItem, { reveal: 'More' }, () => '···'),
+      ]),
+  }
+  it('is a toolbar with one tab stop and a hairline between items', () => {
+    const w = mount(Group, { attachTo: document.body })
+    const bar = w.get('[role=toolbar]')
+    expect(bar.attributes('aria-label')).toBe('Message')
+    expect(bar.attributes('data-glass-host')).toBe('')
+    const items = w.findAll('[data-glass-item]')
+    expect(items).toHaveLength(3)
+    expect(items.map((i) => i.attributes('tabindex'))).toEqual(['0', '-1', '-1'])
+    expect(w.get('[role=separator]').attributes('aria-orientation')).toBe('vertical')
+    w.unmount()
+  })
+  it('arrow keys, Home and End move the tab stop, wrapping by default', async () => {
+    const w = mount(Group, { attachTo: document.body })
+    const items = w.findAll('[data-glass-item]')
+    await items[0].trigger('focus')
+    await items[0].trigger('keydown', { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(items[1].element)
+    expect(items.map((i) => i.attributes('tabindex'))).toEqual(['-1', '0', '-1'])
+    await items[1].trigger('keydown', { key: 'End' })
+    expect(document.activeElement).toBe(items[2].element)
+    await items[2].trigger('keydown', { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(items[0].element)
+    await items[0].trigger('keydown', { key: 'Home' })
+    expect(document.activeElement).toBe(items[0].element)
+    w.unmount()
+  })
+  it('does not wrap when loop is false', async () => {
+    const w = mount(Group, { props: { loop: false }, attachTo: document.body })
+    const items = w.findAll('[data-glass-item]')
+    await items[0].trigger('focus')
+    await items[0].trigger('keydown', { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(items[0].element)
+    w.unmount()
+  })
+  it('disabled items stay reachable with the arrow keys and do not fire click', async () => {
+    const onClick = vi.fn()
+    const w = mount(
+      { setup: () => () => h(GlassButtonGroup, { 'aria-label': 'X', disabled: true }, () => [h(GlassButtonGroupItem, { onClick }, () => 'A'), h(GlassButtonGroupItem, null, () => 'B')]) },
+      { attachTo: document.body },
+    )
+    const items = w.findAll('[data-glass-item]')
+    expect(items[0].attributes('aria-disabled')).toBe('true')
+    expect(items[0].attributes('disabled')).toBeUndefined()
+    expect(items[0].attributes('tabindex')).toBe('0')
+    await items[0].trigger('click')
+    expect(onClick).not.toHaveBeenCalled()
+    await items[0].trigger('keydown', { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(items[1].element)
+    w.unmount()
+  })
+  it('reveal is the item\'s accessible name; nested groups space bodies and share one toolbar', () => {
+    const w = mount({
+      setup: () => () =>
+        h(GlassButtonGroup, { 'aria-label': 'Message' }, () => [
+          h(GlassButtonGroup, null, () => [h(GlassButtonGroupItem, { 'aria-label': 'Back' }, () => '←')]),
+          h(GlassButtonGroup, null, () => [h(GlassButtonGroupItem, { reveal: 'Share' }, () => '↗'), h(GlassButtonGroupText, null, () => '2')]),
+        ]),
+    })
+    expect(w.findAll('[role=toolbar]')).toHaveLength(1)
+    expect(w.findAll('[role=group]')).toHaveLength(2)
+    expect(w.findAll('[data-glass-host]')).toHaveLength(2) // two inner bodies, outer is only spacing
+    expect(w.get('[data-glass-item][aria-label=Share]').attributes('aria-label')).toBe('Share')
+    expect(w.text()).toContain('2')
+  })
+})
+
+describe('GlassActionButton', () => {
+  it('names itself with the idle label and shows the CSS fallback divider', () => {
+    const w = mount(GlassActionButton, { props: { onAction: () => {} }, slots: { default: 'Deploy' } })
+    const btn = w.get('button')
+    expect(btn.attributes('data-glass-host')).toBe('')
+    expect(btn.get('.sr-only').text()).toBe('Deploy')
+    expect(w.find('[data-glass-fallback]').exists()).toBe(true)
+    expect(w.find('[data-glass-drop]').exists()).toBe(true)
+  })
+  it('stays pending while the promise runs, then shows the success label; a second press does nothing', async () => {
+    let resolve!: () => void
+    const onAction = vi.fn(() => new Promise<void>((r) => (resolve = r)))
+    const w = mount(GlassActionButton, { props: { onAction, pendingLabel: 'Deploying', successLabel: 'Deployed' }, slots: { default: 'Deploy' } })
+    await w.get('button').trigger('click')
+    expect(w.get('button').attributes('aria-busy')).toBe('true')
+    expect(w.get('button').attributes('aria-disabled')).toBe('true')
+    expect(w.get('[role=status]').text()).toBe('Deploying')
+    await w.get('button').trigger('click')
+    expect(onAction).toHaveBeenCalledTimes(1)
+    resolve()
+    await flush()
+    expect(w.get('button').attributes('aria-busy')).toBeUndefined()
+    expect(w.get('[role=status]').text()).toBe('Deployed')
+    await w.get('button').trigger('click')
+    expect(onAction).toHaveBeenCalledTimes(1)
+  })
+  it('returns to idle with the error label when the action rejects', async () => {
+    const onAction = () => Promise.reject(new Error('no'))
+    const onActionError = vi.fn()
+    const w = mount(GlassActionButton, { props: { onAction, onActionError, errorLabel: 'Try again' }, slots: { default: 'Deploy' } })
+    await w.get('button').trigger('click')
+    await flush()
+    expect(onActionError).toHaveBeenCalled()
+    expect(w.get('button').attributes('aria-busy')).toBeUndefined()
+    expect(w.get('[role=status]').text()).toBe('Try again')
+  })
+  it('resetKey returns a success to idle even if a run is in flight', async () => {
+    let resolve!: () => void
+    const onAction = () => new Promise<void>((r) => (resolve = r))
+    const w = mount(GlassActionButton, { props: { onAction, resetKey: 0, successLabel: 'Done' }, slots: { default: 'Go' } })
+    await w.get('button').trigger('click')
+    await w.setProps({ resetKey: 1 })
+    resolve()
+    await flush()
+    expect(w.get('[role=status]').text()).toBe('')
+    expect(w.get('button').attributes('data-state')).toBe('idle')
+  })
+})
+
 describe('SSR + hydration', () => {
   const App = {
     setup() {
@@ -193,6 +320,8 @@ describe('SSR + hydration', () => {
           h(Checkbox, { label: 'Remember me' }),
           h(GlassCard, { class: 'w-64 p-5' }, () => [h('p', 'Card'), h(GlassBadge, null, () => 'New')]),
           h(GlassTabs, { ariaLabel: 'View', modelValue: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }),
+          h(GlassButtonGroup, { 'aria-label': 'Message' }, () => [h(GlassButtonGroupItem, null, () => 'Archive'), h(GlassButtonGroupItem, null, () => 'Report')]),
+          h(GlassActionButton, { onAction: () => {} }, () => 'Deploy'),
         ])
     },
   }
@@ -204,6 +333,9 @@ describe('SSR + hydration', () => {
     expect(html).toContain('data-glass-fallback')
     expect(html).toContain('role="radiogroup"')
     expect(html).toContain('data-glass-marquee')
+    expect(html).toContain('role="toolbar"')
+    expect(html).toContain('data-glass-drop')
+    expect(html).toContain('data-glass-fallback')
     expect(html).not.toContain('data-glass-ready')
   })
   it('hydrates without mismatches', async () => {

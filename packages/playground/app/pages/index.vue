@@ -12,6 +12,8 @@ const views = [
   { value: 'month', label: 'Month' },
 ] as const
 const save = () => new Promise<void>((resolve) => setTimeout(() => (saves.value++, resolve()), 900))
+const publish = () => new Promise<void>((resolve) => setTimeout(resolve, 900))
+const published = ref(0)
 </script>
 
 <template>
@@ -39,6 +41,15 @@ const save = () => new Promise<void>((resolve) => setTimeout(() => (saves.value+
         <GlassTabs v-model="view" aria-label="Calendar view" :options="views" name="view" />
       </div>
       <div class="lg-row">
+        <GlassButtonGroup aria-label="Message">
+          <GlassButtonGroupItem>Archive</GlassButtonGroupItem>
+          <GlassButtonGroupItem>Report</GlassButtonGroupItem>
+          <GlassButtonGroupSeparator />
+          <GlassButtonGroupItem reveal="More">···</GlassButtonGroupItem>
+        </GlassButtonGroup>
+        <GlassActionButton pending-label="Sending" success-label="Sent" :reset-after="1800" :on-action="() => (published++, publish())">Send</GlassActionButton>
+      </div>
+      <div class="lg-row">
         <div style="position: relative">
           <GlassCard style="width: 240px; padding: 20px" data-testid="card">
             <strong style="display: block; margin-bottom: 6px">Glass card</strong>
@@ -47,7 +58,7 @@ const save = () => new Promise<void>((resolve) => setTimeout(() => (saves.value+
           <GlassBadge style="position: absolute; top: -8px; right: -8px">New</GlassBadge>
         </div>
       </div>
-      <p class="lg-state" data-testid="state">notifications={{ notifications }} volume={{ volume }} remember={{ remember }} saves={{ saves }} view={{ view }}</p>
+      <p class="lg-state" data-testid="state">notifications={{ notifications }} volume={{ volume }} remember={{ remember }} saves={{ saves }} view={{ view }} published={{ published }}</p>
     </section>
 
     <section class="lg-stage lg-dark" data-theme="dark" aria-label="Dark">
