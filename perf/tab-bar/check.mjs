@@ -96,6 +96,37 @@ async function touchTab(page, selector, label) {
   await expectSelection(page, selector, label)
 }
 
+// Change only the artwork beneath the resting glass. Read its rendered pixels so a wake
+// that reuses an obsolete backdrop texture cannot satisfy the check.
+async function stationaryBackdrop(page) {
+  const samples = await within(page, music, async (list) => {
+    const canvas = list.querySelector('[data-glass-layer]')
+    const context = canvas.getContext('2d')
+    const panel = document.getElementById(list.querySelector('[aria-selected="true"]').getAttribute('aria-controls'))
+    const swatch = document.createElement('div')
+    swatch.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:red'
+    panel.append(swatch)
+    const samples = []
+    try {
+      for (const color of ['red', 'blue']) {
+        swatch.style.backgroundColor = color
+        const deadline = performance.now() + 2500
+        let difference
+        do {
+          await new Promise((resolve) => setTimeout(resolve, 50))
+          const [r, , b] = context.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data
+          difference = r - b
+        } while ((color === 'red' ? difference < 15 : difference > -15) && performance.now() < deadline)
+        samples.push(difference)
+      }
+      return samples
+    } finally {
+      swatch.remove()
+    }
+  })
+  assert.ok(samples[0] >= 15 && samples[1] <= -15, `stationary glass should turn red, then blue (R − B: ${samples})`)
+}
+
 async function phone(page, mode) {
   await expectSelection(page, music, 'Albums')
   assert.equal(await page.evaluate('document.documentElement.dataset.theme'), 'dark')
@@ -122,7 +153,10 @@ async function phone(page, mode) {
   })
   assert.ok(offset > 0, 'the Albums panel scrolls under its bar')
   await center(page, music, 'Albums')
-  if (mode === 'glass') await page.waitFor(`document.querySelector(${JSON.stringify(music)}).hasAttribute('data-glass-ready')`)
+  if (mode === 'glass') {
+    await page.waitFor(`document.querySelector(${JSON.stringify(music)}).hasAttribute('data-glass-ready')`)
+    await stationaryBackdrop(page)
+  }
   await within(page, music, (list) => {
     window.sawMovingLens = false
     new MutationObserver(() => { if (list.hasAttribute('data-glass-moving')) window.sawMovingLens = true })

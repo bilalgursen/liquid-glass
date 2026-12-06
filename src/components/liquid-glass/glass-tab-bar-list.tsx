@@ -3,6 +3,7 @@
 import { TabsList, TabsTab } from '@ui-sdk/react/tabs'
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
+import { getGlassEngine } from './engine'
 import { GlassLayer } from './glass-layer'
 import { GlassLens } from './glass-lens'
 
@@ -35,8 +36,34 @@ export function GlassTabBarList<T extends string>({ items, value, 'aria-label': 
   const host = useRef<HTMLDivElement>(null)
   const solid = useSyncExternalStore(watchOpacity, usesOpaqueSurface, serverOpaque)
   useEffect(() => {
-    host.current?.dispatchEvent(new Event('glass-repaint'))
-  }, [value])
+    const list = host.current
+    if (!list || solid || !getGlassEngine()) return
+
+    // MutationObserver batches a panel edit. The layer takes the new picture on the
+    // engine's next frame, including when several edits arrive before that frame.
+    const repaint = () => list.dispatchEvent(new Event('glass-repaint'))
+    const edits = new MutationObserver((records) => {
+      if (records.some(({ target }) => !(target instanceof HTMLCanvasElement))) repaint()
+    })
+    let panel: HTMLElement | null = null
+    const observePanel = () => {
+      const id = list.querySelector('[role=tab][aria-selected=true]')?.getAttribute('aria-controls')
+      const next = id ? list.ownerDocument.getElementById(id) : null
+      if (next === panel) return
+      edits.disconnect()
+      panel = next
+      if (panel) edits.observe(panel, { subtree: true, childList: true, characterData: true, attributes: true })
+      repaint()
+    }
+    // UI SDK links a tab once its panel has mounted, including after hydration.
+    const links = new MutationObserver(observePanel)
+    links.observe(list, { subtree: true, attributes: true, attributeFilter: ['aria-controls', 'aria-selected'] })
+    observePanel()
+    return () => {
+      edits.disconnect()
+      links.disconnect()
+    }
+  }, [solid])
 
   return (
     <TabsList
