@@ -3,6 +3,15 @@
 Measuring tools for the site and the kit. Nothing here is imported by the site, the kit or the
 build; it needs Chrome (`CHROME=` to point elsewhere) and Node 20 or later, and no packages.
 
+## Tab Bar
+
+Run `pnpm test:tab-bar http://127.0.0.1:5173` against a running dev server or a served build.
+The check opens the Tab Bar examples in Chrome, navigates with the keyboard in both reading
+directions, edits a draft, and verifies the Turkish page. On the phone profile it taps and drags
+between sections. It checks panel associations,
+retained state and scroll position, and selection with reduced motion, reduced transparency,
+forced colors and WebGL2 disabled.
+
 ## sweep
 
 The landing page's slide pulled to the end with a finger, the page turned to the docs by
