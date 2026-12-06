@@ -49,13 +49,19 @@
     }
   ],
   "wrappers": {
-    "src/components/liquid-glass/glass-layer.tsx": "packages/vue/src/core/glass-layer-core.generated.ts (generated), packages/vue/src/components/GlassLayer.vue, GlassSwap.ts",
+    "src/components/liquid-glass/glass-layer.tsx": "packages/vue/src/core/glass-layer-core.generated.ts (generated), packages/vue/src/components/GlassLayer.vue, GlassSwap.ts, GlassReveal.ts",
     "src/components/liquid-glass/glass-button.tsx": "packages/vue/src/components/GlassButton.vue",
     "src/components/liquid-glass/controls/Switch.tsx": "packages/vue/src/controls/Switch.vue",
     "src/components/liquid-glass/controls/RangeSlider.tsx": "packages/vue/src/controls/RangeSlider.vue",
     "src/components/liquid-glass/controls/Checkbox.tsx": "packages/vue/src/controls/Checkbox.vue",
     "src/components/liquid-glass/controls/Icon.tsx": "packages/vue/src/controls/icons.ts, Icon.vue",
     "src/components/liquid-glass/controls/shared.ts": "packages/vue/src/core/shared.ts",
-    "src/components/liquid-glass/controls/glass/useGlassCanvas.ts": "packages/vue/src/core/useGlassCanvas.ts"
+    "src/components/liquid-glass/controls/glass/useGlassCanvas.ts": "packages/vue/src/core/useGlassCanvas.ts",
+    "src/components/liquid-glass/glass-button-group.tsx": "packages/vue/src/components/GlassButtonGroup.vue, GlassButtonGroupItem.vue, GlassButtonGroupSeparator.vue, GlassButtonGroupText.vue, group.ts",
+    "src/components/liquid-glass/glass-action-button.tsx": "packages/vue/src/components/GlassActionButton.vue, action.ts",
+    "src/components/liquid-glass/glass-tabs.tsx": "packages/vue/src/components/GlassTabs.vue",
+    "src/components/liquid-glass/glass-lens.tsx": "packages/vue/src/core/glass-lens-core.generated.ts (generated), packages/vue/src/components/GlassLens.vue",
+    "src/components/liquid-glass/glass-badge.tsx": "packages/vue/src/core/glass-badge-core.generated.ts (generated), packages/vue/src/components/GlassBadge.vue",
+    "src/components/liquid-glass/glass-card.tsx": "packages/vue/src/components/GlassCard.vue"
   }
 }

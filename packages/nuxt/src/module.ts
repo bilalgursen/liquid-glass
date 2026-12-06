@@ -16,7 +16,7 @@ export interface ModuleOptions {
   prefix: string
 }
 
-export const components = ['GlassButton', 'GlassCard', 'GlassBadge', 'GlassTabs', 'GlassLens', 'GlassLayer', 'GlassSwap', 'GlassSwitch', 'GlassRangeSlider', 'GlassCheckbox', 'GlassIcon'] as const
+export const components = ['GlassButton', 'GlassActionButton', 'GlassButtonGroup', 'GlassButtonGroupItem', 'GlassButtonGroupSeparator', 'GlassButtonGroupText', 'GlassCard', 'GlassBadge', 'GlassTabs', 'GlassLens', 'GlassLayer', 'GlassSwap', 'GlassReveal', 'GlassSwitch', 'GlassRangeSlider', 'GlassCheckbox', 'GlassIcon'] as const
 
 const PKG = '@unkn0wn1/liquid-glass-vue'
 

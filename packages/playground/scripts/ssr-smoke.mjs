@@ -24,12 +24,14 @@ const checks = {
   'switches (role=switch)': count(/role="switch"/g) === 2,
   'checkbox (role=checkbox)': count(/role="checkbox"/g) === 1,
   'range inputs': count(/type="range"/g) === 2,
-  'CSS fallbacks': count(/data-glass-fallback/g) === 7,
+  'CSS fallbacks': count(/data-glass-fallback/g) === 8,
   'tabs (radiogroup)': count(/role="radiogroup"/g) === 1,
   'badge marquee': html.includes('data-glass-marquee'),
   'no glass drawn on the server': !html.includes('data-glass-ready'),
   'stylesheet linked': /<link[^>]+rel="stylesheet"[^>]+\.css/.test(html),
   'author credited': html.includes('Bilal Abdullah Gürşen'),
+  'toolbar (button group)': /role="toolbar"/.test(html),
+  'action button droplet': html.includes('data-glass-drop'),
 }
 const failed = Object.entries(checks).filter(([, ok]) => !ok)
 for (const [name, ok] of Object.entries(checks)) console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`)

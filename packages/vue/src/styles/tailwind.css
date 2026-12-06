@@ -11,7 +11,7 @@
 /* The bits of Tailwind's preflight the components rely on, scoped to them: upstream assumes a
    Tailwind page. (A browser's default button border is `outset`, which tinted glass cannot paint.) */
 @layer base {
-  :where([data-glass-host], button[role="switch"], button[role="checkbox"], [data-glass-host] > button[role="radio"]) {
+  :where([data-glass-host], button[role="switch"], button[role="checkbox"], [data-glass-host] > button[role="radio"], [data-glass-host] [data-glass-item]) {
     box-sizing: border-box;
     border: 0 solid;
     margin: 0;
@@ -19,7 +19,7 @@
     letter-spacing: inherit;
     color: inherit;
   }
-  :where(button[data-glass-host], button[role="switch"], button[role="checkbox"], [data-glass-host] > button[role="radio"]) {
+  :where(button[data-glass-host], button[role="switch"], button[role="checkbox"], [data-glass-host] > button[role="radio"], [data-glass-host] [data-glass-item]) {
     background-color: transparent;
     padding: 0;
     appearance: none;
