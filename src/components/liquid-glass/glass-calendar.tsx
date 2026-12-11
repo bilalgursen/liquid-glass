@@ -270,6 +270,18 @@ function parseIsoMonth(isoMonth: string): { year: number; month: number } {
   return { year: 2026, month: 1 }
 }
 
+/** Today's ISO date (`YYYY-MM-DD`) in `timeZone` (or the browser's local time zone). Client-only. */
+function todayIso(timeZone?: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${get('year')}-${get('month')}-${get('day')}`
+}
+
 const CheckIcon = () => (
   <svg aria-hidden width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M3.5 8.5L6.5 11.5L12.5 4.5" />
@@ -876,13 +888,13 @@ const ChevronDown = ({ flipped }: { flipped: boolean }) => (
 )
 
 const NAV_BTN =
-  'inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-600 transition-[background-color,color,transform,box-shadow] duration-150 hover:bg-black/[0.06] hover:text-neutral-950 hover:ring-1 hover:ring-inset hover:ring-black/10 active:scale-95 disabled:pointer-events-none disabled:opacity-30 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-neutral-300 dark:hover:bg-white/[0.12] dark:hover:text-white dark:hover:ring-white/20'
+  'inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-600 transition-[background-color,color,transform,box-shadow] duration-150 hover:bg-black/[0.06] hover:text-neutral-950 hover:ring-1 hover:ring-inset hover:ring-black/10 active:scale-95 disabled:pointer-events-none disabled:opacity-30 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-neutral-300 dark:hover:bg-white/[0.12] dark:hover:text-white dark:hover:ring-white/20'
 
-const HEADER_TRIGGER = 'h-8 px-3 text-[13px] font-semibold tracking-[-0.015em]'
+const HEADER_TRIGGER = '!h-8 !px-2.5 !text-[13px] font-semibold tracking-[-0.015em]'
 const HEADER_MENU =
-  'min-w-36 p-1.5 text-[13px] overscroll-contain [&_[data-glass-list]]:max-h-60 [&_[data-glass-list]]:overflow-y-auto! [&_[data-glass-list]]:overscroll-contain [&_[data-glass-list]]:[scrollbar-width:thin] [&_[data-glass-list]]:[scrollbar-color:transparent_transparent] [&_[data-glass-list][data-scrolling]]:[scrollbar-color:rgba(128,128,128,0.45)_transparent] [&_[data-glass-list]::-webkit-scrollbar]:w-1 [&_[data-glass-list]::-webkit-scrollbar-track]:bg-transparent [&_[data-glass-list]::-webkit-scrollbar-thumb]:rounded-full [&_[data-glass-list]::-webkit-scrollbar-thumb]:bg-transparent [&_[data-glass-list][data-scrolling]::-webkit-scrollbar-thumb]:bg-neutral-500/45'
+  'min-w-36 p-1.5 text-[13px] overscroll-contain [&_[data-glass-list]]:max-h-60 [&:not([data-ending-style])_[data-glass-list]]:overflow-y-auto! [&_[data-glass-list]]:overscroll-contain [&_[data-glass-list]]:[scrollbar-width:thin] [&_[data-glass-list]]:[scrollbar-color:transparent_transparent] [&_[data-glass-list][data-scrolling]]:[scrollbar-color:rgba(128,128,128,0.45)_transparent] [&_[data-glass-list]::-webkit-scrollbar]:w-1 [&_[data-glass-list]::-webkit-scrollbar-track]:bg-transparent [&_[data-glass-list]::-webkit-scrollbar-thumb]:rounded-full [&_[data-glass-list]::-webkit-scrollbar-thumb]:bg-transparent [&_[data-glass-list][data-scrolling]::-webkit-scrollbar-thumb]:bg-neutral-500/45'
 const HEADER_ITEM =
-  'h-[38px] shrink-0 justify-between rounded-full px-3.5 text-[13px] transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.98] data-[active]:font-semibold data-[active]:bg-white/75 data-[active]:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(0,0,0,0.08)] data-[active]:ring-1 data-[active]:ring-inset data-[active]:ring-black/12 dark:data-[active]:bg-white/[0.16] dark:data-[active]:shadow-[inset_0_1px_0_rgba(255,255,255,0.36),0_2px_10px_rgba(0,0,0,0.3)] dark:data-[active]:ring-white/28 data-[highlighted]:bg-white/85 data-[highlighted]:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(0,0,0,0.08)] data-[highlighted]:ring-1 data-[highlighted]:ring-inset data-[highlighted]:ring-black/14 dark:data-[highlighted]:bg-white/[0.2] dark:data-[highlighted]:shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_2px_10px_rgba(0,0,0,0.32)] dark:data-[highlighted]:ring-white/32'
+  '!h-[38px] shrink-0 justify-between rounded-full !px-3.5 text-[13px] data-[active]:font-semibold data-[active]:bg-current/[0.06] data-[active]:ring-1 data-[active]:ring-inset data-[active]:ring-current/12'
 
 const scrollActiveIntoView = (open: boolean, menuId: string) => {
   if (!open) return
@@ -913,10 +925,12 @@ type GridInnerProps = {
   view: GlassCalendarView
   selected: string | null
   anchorDate: string | null
+  fallbackToday: string | null
   indicators?: Record<string, GlassCalendarIndicator | readonly GlassCalendarIndicator[]>
   quick: boolean
   hostRef: React.RefObject<HTMLDivElement | null>
   onWeekStepReady: (info: { activeWeek: CalendarGridCell[]; weekCount: number }) => void
+  onGridMonth: (month: string) => void
 }
 
 function CalendarGridBody({
@@ -924,10 +938,12 @@ function CalendarGridBody({
   view,
   selected,
   anchorDate,
+  fallbackToday,
   indicators,
   quick,
   hostRef,
   onWeekStepReady,
+  onGridMonth,
 }: GridInnerProps) {
   const tbodyRef = useRef<HTMLTableSectionElement>(null)
   const quickRef = useRef(quick)
@@ -936,16 +952,21 @@ function CalendarGridBody({
   const weeks = gridState.weeks
   const weekCount = weeks.length
 
-  // Locate which week row holds the anchor date (focused or selected), else first week of current month.
+  // Keep header month/year triggers synced with UI SDK's actual rendered month.
+  useEffect(() => {
+    onGridMonth(gridState.month)
+  }, [gridState.month, onGridMonth])
+
+  // Locate which week row holds the anchor date (focused, selected, or today), else first week of current month.
   const activeWeekIndex = useMemo(() => {
-    const target = anchorDate ?? selected
+    const target = anchorDate ?? selected ?? fallbackToday
     if (target) {
       const idx = weeks.findIndex((w) => w.some((c) => c.date === target))
       if (idx !== -1) return idx
     }
     const firstCurrent = weeks.findIndex((w) => w.some((c) => !c.outside))
     return firstCurrent === -1 ? 0 : firstCurrent
-  }, [weeks, anchorDate, selected])
+  }, [weeks, anchorDate, selected, fallbackToday])
 
   useEffect(() => {
     const activeWeek = weeks[activeWeekIndex] ?? weeks[0] ?? []
@@ -1161,10 +1182,22 @@ export function GlassCalendar({
 
   const [uncontrolledValue, setUncontrolledValue] = useState<string | null>(defaultValue ?? null)
   const selected = value !== undefined ? value : uncontrolledValue
+  const [clientToday, setClientToday] = useState<string | null>(today ?? null)
   const [anchorDate, setAnchorDate] = useState<string | null>(selected ?? today ?? null)
   const [visibleMonth, setVisibleMonth] = useState<string>(
-    month ?? defaultMonth ?? (selected ? monthOf(selected) : today ? monthOf(today) : '2026-01'),
+    month ?? defaultMonth ?? (selected ? monthOf(selected) : today ? monthOf(today) : ''),
   )
+
+  // Resolve today on the client when `today` prop is omitted (SSR-safe, avoids hardcoded fallback month/week).
+  useEffect(() => {
+    const resolved = today ?? todayIso(timeZone)
+    setClientToday(resolved)
+    setVisibleMonth((prev) => prev || monthOf(resolved))
+  }, [today, timeZone])
+
+  const handleGridMonth = useCallback((m: string) => {
+    setVisibleMonth((prev) => (prev === m ? prev : m))
+  }, [])
 
   const activeMonthStr = month ?? visibleMonth
   const { year: activeYear, month: activeMonthNum } = parseIsoMonth(activeMonthStr)
@@ -1221,7 +1254,7 @@ export function GlassCalendar({
 
   const stepWeek = (delta: -7 | 7) => {
     if (disabled) return
-    const base = anchorDate ?? selected ?? weekInfoRef.current.activeWeek[0]?.date ?? today
+    const base = anchorDate ?? selected ?? clientToday ?? weekInfoRef.current.activeWeek[0]?.date
     if (!base) return
     const next = clampIsoDate(shiftIsoDate(base, delta), min, max)
     if (next === base) return
@@ -1323,14 +1356,14 @@ export function GlassCalendar({
         className="relative z-10 flex flex-col gap-2"
       >
         {/* Header: GlassDropdownMenu Month & Year selectors + Expand/Collapse toggle + Prev/Next */}
-        <div className="flex items-center justify-between gap-1 px-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1.5 px-0.5">
           <CalendarHeading className="sr-only" />
           <div className="flex min-w-0 items-center gap-1">
             <GlassDropdownMenu tempo={tempo} onOpenChange={(open) => scrollActiveIntoView(open, 'month')}>
               <GlassDropdownMenuTrigger
                 disabled={disabled}
                 aria-label={copy.selectMonth}
-                className={HEADER_TRIGGER}
+                className={`${HEADER_TRIGGER} max-w-[116px] [&_span]:truncate`}
               >
                 <GlassSwap>{activeMonthLabel}</GlassSwap>
               </GlassDropdownMenuTrigger>
@@ -1341,7 +1374,6 @@ export function GlassCalendar({
                     disabled={opt.disabled}
                     data-active={opt.value === activeMonthNum ? '' : undefined}
                     aria-current={opt.value === activeMonthNum ? 'true' : undefined}
-                    onPointerDown={(e) => e.stopPropagation()}
                     onSelect={() => selectMonthYear(activeYear, opt.value)}
                     className={HEADER_ITEM}
                   >
@@ -1366,7 +1398,6 @@ export function GlassCalendar({
                     key={y}
                     data-active={y === activeYear ? '' : undefined}
                     aria-current={y === activeYear ? 'true' : undefined}
-                    onPointerDown={(e) => e.stopPropagation()}
                     onSelect={() => selectMonthYear(y, activeMonthNum)}
                     className={`${HEADER_ITEM} tabular-nums`}
                   >
@@ -1376,7 +1407,9 @@ export function GlassCalendar({
                 ))}
               </GlassDropdownMenuContent>
             </GlassDropdownMenu>
+          </div>
 
+          <div className="ms-auto flex shrink-0 items-center gap-0.5">
             {expandable && (
               <button
                 type="button"
@@ -1389,9 +1422,6 @@ export function GlassCalendar({
                 <ChevronDown flipped={view === 'month'} />
               </button>
             )}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-0.5">
             {view === 'week' ? (
               <>
                 <button
@@ -1436,10 +1466,12 @@ export function GlassCalendar({
                 view={view}
                 selected={selected}
                 anchorDate={anchorDate}
+                fallbackToday={clientToday}
                 indicators={indicators}
                 quick={quick}
                 hostRef={hostRef}
                 onWeekStepReady={handleWeekStepReady}
+                onGridMonth={handleGridMonth}
               />
             )}
           </CalendarGrid>
