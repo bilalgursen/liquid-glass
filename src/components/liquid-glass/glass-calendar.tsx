@@ -498,7 +498,6 @@ function CalendarLens({
       view.dirty = true
     }
 
-    let wasTraveling = false
     const start = () => {
       if (active || !target) return
       place(target)
@@ -531,8 +530,6 @@ function CalendarLens({
         const c = stepSpring(mw, goal.w, spring, dt)
         const d = stepSpring(mh, goal.h, spring, dt)
         const traveling = !dragging && Math.hypot(mx.x - goal.x, my.x - goal.y) > target.w * 0.08
-        if (wasTraveling && !traveling && !pressed && !apart && !leaving) engine.light(view, { brief: true })
-        wasTraveling = traveling
         const open = pressed || traveling || apart
         if (!open || leaving) delete root.dataset.glassTraveling
         else if ('glassMoving' in root.dataset) root.dataset.glassTraveling = ''
@@ -543,7 +540,7 @@ function CalendarLens({
           return false
         }
         const moving = a || b || c || d || e || g
-        if (!moving && !pressed && !apart && !engine.lit(view)) stop()
+        if (!moving && !pressed && !apart) stop()
         return moving
       },
       lens: () => {
@@ -596,8 +593,8 @@ function CalendarLens({
             blurEdge: lerp(2.0, 3.5, frost),
             frost,
           },
-          cursorLight: true,
-          pointerLight: true,
+          cursorLight: false,
+          pointerLight: false,
           reflection: {
             height: tall,
             paint: (around, reach) => {
