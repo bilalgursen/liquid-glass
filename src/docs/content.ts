@@ -3570,8 +3570,50 @@ const EVERY_RELEASE: Release[] = [
         kind: 'new',
         page: 'calendar',
         text: t(
-          'An expandable week/month calendar on liquid glass (`GlassCalendar`) built on UI SDK\'s Calendar: starts as a 7-day week strip, expands smoothly into a month card on the engine\'s frame, glides a spring-driven liquid droplet horizontally or diagonally across days, and supports per-day status dots.',
-          'UI SDK Calendar üzerine kurulu, sıvı cam üzerinde genişleyebilen hafta/ay takvimi (`GlassCalendar`): 7 günlük hafta şeridi olarak başlar, motorun karesinde ay kartına pürüzsüzce genişler, yaylı sıvı damlayı günler arasında yatay veya çapraz kaydırır ve gün başına durum noktalarını destekler.',
+          'An expandable week/month calendar on liquid glass (`GlassCalendar`) built on UI SDK\'s Calendar: starts as a 7-day week strip, expands smoothly into a month card on the engine\'s frame, glides a persistent 2D WebGL2 magnifying glass lens horizontally or diagonally across days, includes `GlassDropdownMenu` month/year pickers, and supports per-day status dots.',
+          'UI SDK Calendar üzerine kurulu, sıvı cam üzerinde genişleyebilen hafta/ay takvimi (`GlassCalendar`): 7 günlük hafta şeridi olarak başlar, motorun karesinde ay kartına pürüzsüzce genişler, kalıcı 2B WebGL2 büyüteç merceğini günler arasında yatay veya çapraz kaydırır, `GlassDropdownMenu` ay/yıl seçicilerini ve gün başına durum noktalarını içerir.',
+        ),
+      },
+    ],
+  },
+  {
+    version: '3.4.5',
+    date: '2026-12-11',
+    title: t('One version everywhere, and the one in the header opens the changelog.', 'Her yerde tek sürüm; header\'daki sürüm notlarını açıyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        text: t(
+          'The "What\'s new" row under the docs menu showed the version that last added a component (v3.2) while the header and the footer showed the current one. Every place now reads the same value.',
+          'Doküman menüsünün altındaki "Yenilikler" satırı, en son bileşen ekleyen sürümü (v3.2) gösteriyordu; header ve footer ise güncel olanı. Artık her yer aynı değeri okuyor.',
+        ),
+      },
+      {
+        kind: 'improved',
+        text: t(
+          'The version under the name in the header is a link to the changelog.',
+          'Header\'da adın altındaki sürüm, sürüm notlarına giden bir bağlantı.',
+        ),
+      },
+    ],
+  },
+  {
+    version: '3.4.4',
+    date: '2026-12-11',
+    title: t('A picture of the page costs less to take.', 'Sayfanın resmini almak daha ucuz.'),
+    changes: [
+      {
+        kind: 'improved',
+        text: t(
+          'Taking a picture of the page reads fewer of each element\'s computed values: a box\'s four corners in one read, and only when something is drawn to them, and its `display`, `position` and fill once each. On a phone profile (the processor slowed six times) the script of a motion takes 16% less on Search and on Card and 9% less on Accordion, and fewer frames of Search and Accordion come late. What is drawn is the same, pixel for pixel.',
+          'Sayfanın resmi alınırken her elemanın hesaplanmış değerlerinden daha azı okunuyor: bir kutunun dört köşesi tek okumayla ve yalnız oraya bir şey çizilecekse, `display`, `position` ve dolgusu da birer kez. Telefon profilinde (işlemci altı kat yavaşlatılmış) bir hareketin betiği Search\'te ve Card\'da %16, Accordion\'da %9 daha az sürüyor; Search ve Accordion\'da daha az kare geç kalıyor. Çizilen şey piksel piksel aynı.',
+        ),
+      },
+      {
+        kind: 'improved',
+        text: t(
+          'The kit\'s WebGL contexts no longer ask for a depth and a stencil buffer that nothing drew into: a little less GPU memory for every one of them (about 0.6 MB on the Button page and 10 MB on Carousel\'s, measured).',
+          'Kitin WebGL bağlamları artık hiçbir şeyin çizmediği derinlik ve şablon tamponunu istemiyor: her biri için biraz daha az GPU belleği (ölçülen: Button sayfasında yaklaşık 0,6 MB, Carousel\'inkinde 10 MB).',
         ),
       },
     ],
