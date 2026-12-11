@@ -164,8 +164,6 @@ export const CALENDAR = {
 const OPTION_UNITS = 80
 const LENS_OPTICS = (OPTION_UNITS * 1.35) / 120
 const TRAVEL_SWELL = 0.28
-const HOLD = 100
-const GRACE = 80
 
 const TINT = 0.72
 const BLUR = 10.25
@@ -401,17 +399,13 @@ function CalendarLens({
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     let target: LensBox | null = null
+    let pressTarget: LensBox | null = null
     let active = false
     let pressed = false
     let finger = -1
     let byKey = false
     let dragX: number | null = null
     let dragY: number | null = null
-    let apart = false
-    let leaving = false
-    let holdTimer = 0
-    let graceTimer = 0
-    let fade: Animation | null = null
     let color: Rgb = [1, 1, 1]
     let surface: Rgb = [1, 1, 1]
     let selectedColor = 'white'
@@ -486,12 +480,10 @@ function CalendarLens({
 
     const stop = () => {
       active = false
+      pressTarget = null
       press.x = press.v = 0
-      apart = leaving = false
       bud.x = 1
       bud.v = 0
-      fade?.cancel()
-      fade = null
       if (target) place(target)
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
@@ -502,6 +494,8 @@ function CalendarLens({
       if (active || !target) return
       place(target)
       active = true
+      root.dataset.glassMoving = ''
+      root.dataset.glassTraveling = ''
     }
 
     const view: GlassView = {
@@ -515,14 +509,12 @@ function CalendarLens({
           stop()
           return false
         }
-        let goal: LensBox = target
+        let goal: LensBox = pressTarget ?? target
         const dragging = dragX !== null && dragY !== null
         if (dragging) {
           const all = dayCells()
           const near = nearest(dragX!, dragY!, all)
           if (near && all.length) goal = clampGoal(dragX!, dragY!, all, near)
-        } else if (apart) {
-          goal = { x: mx.x, y: my.x, w: mw.x, h: mh.x }
         }
         const spring = dragging ? SPRINGS.drag : SPRINGS.slide
         const a = stepSpring(mx, goal.x, spring, dt)
@@ -530,17 +522,12 @@ function CalendarLens({
         const c = stepSpring(mw, goal.w, spring, dt)
         const d = stepSpring(mh, goal.h, spring, dt)
         const traveling = !dragging && Math.hypot(mx.x - goal.x, my.x - goal.y) > target.w * 0.08
-        const open = pressed || traveling || apart
-        if (!open || leaving) delete root.dataset.glassTraveling
+        const open = pressed || traveling
+        if (!open) delete root.dataset.glassTraveling
         else if ('glassMoving' in root.dataset) root.dataset.glassTraveling = ''
         const e = stepSpring(press, open ? 1 : 0, SPRINGS.press, dt)
-        const g = stepSpring(bud, leaving ? 0 : 1, SPRINGS.press, dt)
-        if (leaving && bud.x < 0.02) {
-          stop()
-          return false
-        }
-        const moving = a || b || c || d || e || g
-        if (!moving && !pressed && !apart) stop()
+        const moving = a || b || c || d || e
+        if (!moving && !pressed) stop()
         return moving
       },
       lens: () => {
@@ -623,11 +610,10 @@ function CalendarLens({
         root.dataset.glassTraveling = ''
       },
       lost: () => {
-        clearTimeout(holdTimer)
-        clearTimeout(graceTimer)
         pressed = false
         finger = -1
         dragX = dragY = null
+        pressTarget = null
         stop()
       },
     }
@@ -661,13 +647,11 @@ function CalendarLens({
         Math.abs(next.y - old.y) < 0.5 &&
         Math.abs(next.w - old.w) < 0.5 &&
         Math.abs(next.h - old.h) < 0.5
-      if (same) return
-      if (apart) {
-        apart = leaving = false
-        clearTimeout(graceTimer)
-        fade?.cancel()
-        fade = null
+      if (same) {
+        pressTarget = null
+        return
       }
+      pressTarget = null
       if (!slide || byKey || !next || !old || !view.visible || reduced.matches) {
         target = next
         if (active && !pressed) stop()
@@ -682,42 +666,12 @@ function CalendarLens({
     syncRef.current = sync
     sync(false)
 
-    // 2D press, hold, drag-to-scrub, release
+    // 2D press, travel, drag-to-scrub, release — always a single lens travelling from the old selection.
     let downX = 0
     let downY = 0
     let moved = false
     const localX = (e: PointerEvent) => e.clientX - root.getBoundingClientRect().left
     const localY = (e: PointerEvent) => e.clientY - root.getBoundingClientRect().top
-
-    const appear = () => {
-      holdTimer = 0
-      if (!pressed || active || !target || !view.visible) return
-      const all = dayCells()
-      if (!all.length) return
-      const x = dragX ?? downX
-      const y = dragY ?? downY
-      const near = nearest(x, y, all)
-      if (!near) return
-      place(clampGoal(x, y, all, near))
-      bud.x = bud.v = 0
-      press.x = 1
-      press.v = 0
-      apart = active = true
-      dragX = x
-      dragY = y
-      const hl = root.querySelector('[data-glass-highlight]')
-      fade = hl?.animate([{ opacity: getComputedStyle(hl).opacity }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'both' }) ?? null
-      view.dirty = true
-      engine.wake()
-    }
-
-    const leave = () => {
-      graceTimer = 0
-      if (!apart || pressed) return
-      leaving = true
-      fade?.reverse()
-      engine.wake()
-    }
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== finger) return
@@ -727,10 +681,6 @@ function CalendarLens({
       moved = true
       dragX = x
       dragY = y
-      if (holdTimer) {
-        clearTimeout(holdTimer)
-        appear()
-      }
       engine.wake()
     }
 
@@ -740,22 +690,15 @@ function CalendarLens({
       removeEventListener('pointermove', onMove)
       removeEventListener('pointerup', onUp)
       removeEventListener('pointercancel', onUp)
-      clearTimeout(holdTimer)
-      holdTimer = 0
       pressed = false
       if (moved && dragX !== null && dragY !== null && e.type === 'pointerup') {
         const near = nearest(dragX, dragY)
         if (near && !near.el.querySelector('[data-glass-highlight]')) {
           near.el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }))
           near.el.click()
-        } else {
-          apart = false
         }
       }
-      if (apart) {
-        if (e.type === 'pointercancel') leave()
-        else graceTimer = window.setTimeout(leave, GRACE)
-      }
+      if (e.type === 'pointercancel' || moved) pressTarget = null
       dragX = dragY = null
       engine.wake()
     }
@@ -765,20 +708,18 @@ function CalendarLens({
       if (e.button !== 0 || finger !== -1 || reduced.matches || !target || !view.visible) return
       const cell = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-glass-cal-day]') : null
       if (!cell || cell.hasAttribute('data-disabled')) return
-      clearTimeout(holdTimer)
-      clearTimeout(graceTimer)
-      if (leaving) stop()
       pressed = true
       finger = e.pointerId
       moved = false
       downX = localX(e)
       downY = localY(e)
-      const other = !active && !cell.querySelector('[data-glass-highlight]')
-      if (other) holdTimer = window.setTimeout(appear, HOLD)
-      else {
-        start()
-        view.dirty = true
-      }
+      // Lift the single lens off the current selection immediately and glide it straight to the pressed day.
+      start()
+      const a = root.getBoundingClientRect()
+      const b = cell.getBoundingClientRect()
+      const size = Math.min(38, Math.round(Math.min(b.width, b.height) - 2))
+      pressTarget = { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, w: size, h: size }
+      view.dirty = true
       addEventListener('pointermove', onMove)
       addEventListener('pointerup', onUp)
       addEventListener('pointercancel', onUp)
@@ -816,9 +757,6 @@ function CalendarLens({
       removeEventListener('pointermove', onMove)
       removeEventListener('pointerup', onUp)
       removeEventListener('pointercancel', onUp)
-      clearTimeout(holdTimer)
-      clearTimeout(graceTimer)
-      fade?.cancel()
       syncRef.current = null
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
@@ -1035,12 +973,12 @@ function CalendarGridBody({
                       className="pointer-events-none absolute size-[38px] rounded-full bg-white/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-black/10 [[data-glass-moving]_&]:opacity-0 dark:bg-neutral-600/60 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(0,0,0,0.3)] dark:ring-white/25"
                     />
                   )}
-                  {/* Frosted glass hover pill + subtle today ring */}
+                  {/* Frosted glass hover pill (hides while WebGL2 GlassLens is active) + subtle today ring */}
                   {!state.selected && (
                     <span
                       aria-hidden
                       data-glass-cal-hover=""
-                      className={`pointer-events-none absolute size-[38px] rounded-full transition-[background-color,box-shadow,transform] duration-150 group-hover/day:bg-white/55 group-hover/day:shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_2px_6px_rgba(0,0,0,0.06)] group-hover/day:ring-1 group-hover/day:ring-inset group-hover/day:ring-black/10 group-active/day:scale-95 dark:group-hover/day:bg-white/[0.12] dark:group-hover/day:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(0,0,0,0.22)] dark:group-hover/day:ring-white/25 ${
+                      className={`pointer-events-none absolute size-[38px] rounded-full transition-[background-color,box-shadow,transform,opacity] duration-150 [[data-glass-moving]_&]:opacity-0 group-hover/day:bg-white/55 group-hover/day:shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_2px_6px_rgba(0,0,0,0.06)] group-hover/day:ring-1 group-hover/day:ring-inset group-hover/day:ring-black/10 group-active/day:scale-95 dark:group-hover/day:bg-white/[0.12] dark:group-hover/day:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(0,0,0,0.22)] dark:group-hover/day:ring-white/25 ${
                         state.today ? 'ring-1 ring-neutral-900/25 dark:ring-white/30' : ''
                       }`}
                     />
