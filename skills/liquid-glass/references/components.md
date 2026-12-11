@@ -4669,6 +4669,225 @@ The motion was measured frame by frame on Arc UI's Date reel and rebuilt on the 
 
 Source: https://liquidglass.onemorethink.dev/docs/date-reel
 
+# GlassCalendar
+
+> An expandable week and month calendar on frosted liquid glass. Starts as a compact seven-day strip and smoothly unfurls into a full month card on the engine's frame, with a spring-driven liquid selection droplet that glides horizontally or diagonally across rows and optional status dots per day.
+
+```tsx
+import { useState } from 'react'
+
+import { GlassCalendar, type GlassCalendarIndicator } from '@/components/liquid-glass/glass-calendar'
+
+/** Words in the page's language (its `lang`), chosen by CSS so the first paint is already right. */
+const Say = ({ en, tr }: { en: string; tr: string }) => (
+  <>
+    <span className="[&:lang(tr)]:hidden">{en}</span>
+    <span className="hidden [&:lang(tr)]:inline">{tr}</span>
+  </>
+)
+
+const COLS = 15
+const ROWS = 13
+
+/** 1 around the middle of the grid, falling to 0 at its edge. */
+const fade = (col: number, row: number) => {
+  const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
+  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+}
+
+const INDICATORS: Record<string, GlassCalendarIndicator | readonly GlassCalendarIndicator[]> = {
+  '2026-12-07': 'success',
+  '2026-12-08': 'success',
+  '2026-12-09': ['success', 'info'],
+  '2026-12-10': 'success',
+  '2026-12-11': 'warning',
+  '2026-12-12': 'danger',
+  '2026-12-15': 'info',
+  '2026-12-18': ['warning', 'success'],
+  '2026-12-22': 'success',
+  '2026-12-24': ['info', 'warning', 'danger'],
+}
+
+function formatIso(iso: string, locale: string) {
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return iso
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
+// Click the month heading to expand from a 7-day week strip into a full month card.
+// Selecting any day glides the magnifying glass lens horizontally or diagonally across rows.
+// Behind the glass, only the Press demo's fine grid on the page's own colour, centred on the card.
+export default function Demo() {
+  const [date, setDate] = useState<string | null>('2026-12-10')
+
+  return (
+    <div className="relative isolate flex min-h-[26rem] w-full max-w-xl flex-col items-center justify-center gap-4 overflow-hidden px-0 py-8 sm:px-4">
+      <div aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(15,40px)]">
+        {Array.from({ length: COLS * ROWS }, (_, i) => (
+          <span key={i} className="relative size-10" style={{ opacity: fade(i % COLS, Math.floor(i / COLS)) }}>
+            <span className="absolute inset-x-0 top-0 h-px bg-black/10 dark:bg-white/10" />
+            <span className="absolute inset-y-0 left-0 w-px bg-black/10 dark:bg-white/10" />
+          </span>
+        ))}
+      </div>
+
+      <GlassCalendar
+        value={date}
+        onValueChange={(next) => setDate(next)}
+        today="2026-12-11"
+        indicators={INDICATORS}
+      />
+
+      <p aria-live="polite" className="h-5 text-xs font-medium text-neutral-600 tabular-nums dark:text-neutral-300">
+        {date ? (
+          <Say en={formatIso(date, 'en-US')} tr={formatIso(date, 'tr-TR')} />
+        ) : (
+          <Say en="Pick a date" tr="Bir tarih seç" />
+        )}
+      </p>
+    </div>
+  )
+}
+```
+
+**Use it for**
+
+- Scheduling, habit-tracking, or task views where people glance across a week strip and expand to a month when needed.
+- Showing lightweight per-day status dots (completed, in progress, overdue, or custom colours) directly on dates.
+- Choosing a date by where it falls in the week or month, with full keyboard arrow navigation and locale-aware weekdays.
+
+**Not for**
+
+- Picking a date and time together on touch wheels: use Date Reel (`GlassDateReel`).
+- A known date far in the past or future (like a birthday): typing into UI SDK's Date Input is faster than paging through months.
+
+```bash
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/calendar.json
+```
+
+> The behaviour (the ARIA grid, roving tab stop, arrow keys, Page Up and Page Down, locale-aware month and weekday names, min/max bounds, unavailable matchers) comes from UI SDK's Calendar, so Calendar needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
+
+## Usage
+
+```tsx
+import { GlassCalendar } from '@/components/liquid-glass/glass-calendar'
+
+<GlassCalendar
+  defaultValue="2026-12-10"
+  onValueChange={(date) => console.log(date)}
+  indicators={{
+    '2026-12-10': 'success',
+    '2026-12-11': 'warning',
+    '2026-12-12': 'danger',
+  }}
+/>
+```
+
+By default `GlassCalendar` opens as a compact 7-day week strip anchored to the selected date (or today). Pressing the month heading smoothly expands the glass card into the full month grid on the engine's own frame (`engine.drive`), keeping the WebGL2 refraction in lockstep with the DOM without re-snapshotting the page mid-animation. Selecting another day — or pressing and dragging across dates — opens a clear WebGL2 magnifying lens (like `GlassTabs`) that glides horizontally or diagonally across rows, refracting and magnifying the day numbers and status dots underneath before settling into a frosted glass highlight pill.
+
+## Controlled view & unavailable dates
+
+```tsx
+import { useState } from 'react'
+
+import { GlassCalendar, type GlassCalendarView } from '@/components/liquid-glass/glass-calendar'
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
+
+const COLS = 15
+const ROWS = 13
+
+/** 1 around the middle of the grid, falling to 0 at its edge. */
+const fade = (col: number, row: number) => {
+  const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
+  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+}
+
+const Say = ({ en, tr }: { en: string; tr: string }) => (
+  <>
+    <span className="[&:lang(tr)]:hidden">{en}</span>
+    <span className="hidden [&:lang(tr)]:inline">{tr}</span>
+  </>
+)
+
+// Controlled week/month view paired with GlassTabs, plus weekend dates marked unavailable.
+export default function Demo() {
+  const [view, setView] = useState<GlassCalendarView>('month')
+  const [date, setDate] = useState<string | null>('2026-12-16')
+
+  return (
+    <div className="relative isolate flex min-h-[29rem] w-full max-w-xl flex-col items-center justify-center gap-4 overflow-hidden px-0 py-8 sm:px-4">
+      <div aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(15,40px)]">
+        {Array.from({ length: COLS * ROWS }, (_, i) => (
+          <span key={i} className="relative size-10" style={{ opacity: fade(i % COLS, Math.floor(i / COLS)) }}>
+            <span className="absolute inset-x-0 top-0 h-px bg-black/10 dark:bg-white/10" />
+            <span className="absolute inset-y-0 left-0 w-px bg-black/10 dark:bg-white/10" />
+          </span>
+        ))}
+      </div>
+
+      <GlassTabs
+        aria-label="Calendar view"
+        size="sm"
+        value={view}
+        onValueChange={setView}
+        options={[
+          { value: 'week', label: <Say en="Week" tr="Hafta" /> },
+          { value: 'month', label: <Say en="Month" tr="Ay" /> },
+        ]}
+      />
+
+      <GlassCalendar
+        view={view}
+        onViewChange={setView}
+        value={date}
+        onValueChange={(next) => setDate(next)}
+        today="2026-12-11"
+        min="2026-12-01"
+        max="2027-01-31"
+        unavailable={{ weekday: [0, 6] }}
+        indicators={{
+          '2026-12-10': 'success',
+          '2026-12-16': 'info',
+          '2026-12-18': 'warning',
+          '2026-12-23': 'danger',
+        }}
+      />
+    </div>
+  )
+}
+```
+
+Control `view` (`"week"` or `"month"`) alongside `onViewChange` to coordinate with a toolbar or `GlassTabs`, or pass `defaultView="month"` to start expanded. `min`, `max` and `unavailable` accept the same ISO dates and matchers as UI SDK's Calendar.
+
+## API reference
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value / defaultValue / onValueChange` | `string \| null` | — | Selected ISO date (`"2026-12-10"`), controlled or uncontrolled, with UI SDK's change details. |
+| `view / defaultView / onViewChange` | `'week' \| 'month'` | `'week'` | Whether the calendar shows a 7-day strip or the full month grid. |
+| `expandable` | `boolean` | `true` | Whether clicking the month heading toggles between week and month views. |
+| `indicators` | `Record<string, GlassCalendarIndicator \| readonly GlassCalendarIndicator[]>` | — | Per-day status dots keyed by ISO date. Accepts `'success' | 'warning' | 'danger' | 'info' | 'neutral'` or any CSS colour string, and up to three dots per day. |
+| `month / defaultMonth / onMonthChange` | `ISOMonth` | — | Visible month (`"2026-12"`), controlled or uncontrolled. |
+| `min / max / unavailable` | `ISODate / DateMatchers` | — | Earliest and latest selectable dates, plus UI SDK matchers (e.g. `{ weekday: [0, 6] }`). |
+| `locale / weekStartsOn / weekdayFormat / monthFormat` | `UI SDK Calendar` | — | Formatting for headings and weekday headers. Defaults to the page's `<html lang>`. |
+| `deselectable / fixedWeeks / showOutsideDays` | `boolean` | — | Clear on second click, lock to six rows, or toggle neighbouring month days. |
+| `controller` | `CalendarController` | — | UI SDK's `createCalendarController()` for imperative month and value control. |
+| `tempo / material / tint / blur / live / optics` | `Glass options` | — | Motion tempo (`default` or `quick`) and clear/tinted glass surface tuning. |
+
+## Accessibility
+
+- Built on UI SDK's Calendar ARIA grid (`role="grid"`, `gridcell`, `aria-selected`, `aria-current="date"`, `aria-disabled`) with a single roving tab stop.
+- Arrow keys move day by day and week by week (automatically scrolling the active week in week view); Page Up/Down turn months; Home/End jump to the start or end of the week; Enter or Space selects.
+- The expand/collapse heading carries `aria-expanded` and bilingual EN/TR accessible labels.
+- Under `prefers-reduced-motion: reduce`, both the week ↔ month transition and the selection indicator snap immediately without travel.
+
+Source: https://liquidglass.onemorethink.dev/docs/calendar
+
 # sweepPage
 
 > A page that turns behind a wave of colour: the page leans in towards where the wave will come from while the work runs and is struck further in when it is done, a wave crosses the screen, bending and blurring the page as it passes and leaving its colour on the edges, and the next page is there behind it. You choose where it comes from and what it is coloured with.
