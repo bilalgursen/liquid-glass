@@ -881,7 +881,8 @@ const NAV_BTN =
 const HEADER_TRIGGER = 'h-8 px-3 text-[13px] font-semibold tracking-[-0.015em]'
 const HEADER_MENU =
   'min-w-36 p-1.5 text-[13px] [&_[data-glass-list]]:max-h-60 [&_[data-glass-list]]:overflow-y-auto [&_[data-glass-list]]:[scrollbar-width:thin] [&_[data-glass-list]]:[scrollbar-color:transparent_transparent] [&_[data-glass-list][data-scrolling]]:[scrollbar-color:rgba(128,128,128,0.45)_transparent] [&_[data-glass-list]::-webkit-scrollbar]:w-1 [&_[data-glass-list]::-webkit-scrollbar-track]:bg-transparent [&_[data-glass-list]::-webkit-scrollbar-thumb]:rounded-full [&_[data-glass-list]::-webkit-scrollbar-thumb]:bg-transparent [&_[data-glass-list][data-scrolling]::-webkit-scrollbar-thumb]:bg-neutral-500/45'
-const HEADER_ITEM = 'h-[38px] shrink-0 justify-between rounded-full px-3.5 text-[13px]'
+const HEADER_ITEM =
+  'h-[38px] shrink-0 justify-between rounded-full px-3.5 text-[13px] transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.98] data-[active]:bg-white/55 data-[active]:shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] data-[active]:ring-1 data-[active]:ring-inset data-[active]:ring-black/8 dark:data-[active]:bg-white/[0.08] dark:data-[active]:shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] dark:data-[active]:ring-white/18 data-[highlighted]:bg-white/80 data-[highlighted]:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(0,0,0,0.08)] data-[highlighted]:ring-1 data-[highlighted]:ring-inset data-[highlighted]:ring-black/12 dark:data-[highlighted]:bg-white/[0.15] dark:data-[highlighted]:shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_2px_10px_rgba(0,0,0,0.3)] dark:data-[highlighted]:ring-white/28'
 
 const scrollTimers = new WeakMap<HTMLElement, number>()
 function onMenuScroll(e: React.UIEvent<HTMLElement>) {
@@ -1330,6 +1331,8 @@ export function GlassCalendar({
                   <GlassDropdownMenuItem
                     key={opt.value}
                     disabled={opt.disabled}
+                    data-active={opt.value === activeMonthNum ? '' : undefined}
+                    onPointerDown={(e) => e.stopPropagation()}
                     onSelect={() => selectMonthYear(activeYear, opt.value)}
                     className={HEADER_ITEM}
                   >
@@ -1352,6 +1355,8 @@ export function GlassCalendar({
                 {yearOptions.map((y) => (
                   <GlassDropdownMenuItem
                     key={y}
+                    data-active={y === activeYear ? '' : undefined}
+                    onPointerDown={(e) => e.stopPropagation()}
                     onSelect={() => selectMonthYear(y, activeMonthNum)}
                     className={`${HEADER_ITEM} tabular-nums`}
                   >
