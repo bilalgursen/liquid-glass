@@ -69,7 +69,7 @@ import {
   type Spring,
 } from './engine'
 import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuTrigger } from './glass-dropdown-menu'
-import { GlassLayer, GlassStyles, useGlassTempo, type GlassMaterial, type GlassOptics } from './glass-layer'
+import { GlassLayer, GlassStyles, GlassSwap, useGlassTempo, type GlassMaterial, type GlassOptics } from './glass-layer'
 
 export { createCalendarController }
 
@@ -1324,7 +1324,7 @@ export function GlassCalendar({
                 aria-label={copy.selectMonth}
                 className={HEADER_TRIGGER}
               >
-                {activeMonthLabel}
+                <GlassSwap>{activeMonthLabel}</GlassSwap>
               </GlassDropdownMenuTrigger>
               <GlassDropdownMenuContent align="start" onScrollCapture={onMenuScroll} className={HEADER_MENU}>
                 {monthOptions.map((opt) => (
@@ -1349,7 +1349,7 @@ export function GlassCalendar({
                 aria-label={copy.selectYear}
                 className={`${HEADER_TRIGGER} tabular-nums`}
               >
-                {activeYear}
+                <GlassSwap>{String(activeYear)}</GlassSwap>
               </GlassDropdownMenuTrigger>
               <GlassDropdownMenuContent align="start" onScrollCapture={onMenuScroll} className={`${HEADER_MENU} min-w-28`}>
                 {yearOptions.map((y) => (
