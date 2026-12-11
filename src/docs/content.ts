@@ -87,7 +87,7 @@ const ITEMS: RegistryItem[] = [
     description: 'Merge: an async action button whose arrow droplet melts into the body when pressed, and stays; with `sweep`, its success turns the whole page behind a wave of colour (sweepPage, its wave and the page\'s gather included).',
     entries: [liquid('glass-action-button.tsx')],
   },
-  { name: 'tabs', title: 'GlassTabs', description: 'Travel: a segmented control whose selection travels as a lens (GlassLens included). Needs @ui-sdk/core and @ui-sdk/react.', entries: [liquid('glass-tabs.tsx')], dependencies: ['@ui-sdk/core'] },
+  { name: 'tabs', title: 'GlassTabs', description: 'Travel: a segmented control whose selection travels as a lens (GlassLens included). Needs @ui-sdk/core and @ui-sdk/react.', entries: [liquid('glass-tabs.tsx'), liquid('glass-counter.tsx')], dependencies: ['@ui-sdk/core'] },
   { name: 'badge', title: 'GlassBadge', description: 'Flow: a glass badge with its text flowing through the lens.', entries: [liquid('glass-badge.tsx')] },
   {
     name: 'slide-to-confirm',
@@ -1348,7 +1348,7 @@ const [volume, setVolume] = useState(60)
           { name: 'min / max / step', type: 'number', default: '0 / 100 / 1', description: t('The range and its step.', 'Aralık ve adımı.') },
           { name: 'label', type: 'string', default: "'Volume'", description: t('Label above the track; an empty string hides it.', 'Rayın üstündeki etiket; boş dize gizler.') },
           { name: 'name', type: 'string', description: t('Submits the value under this name with the form around it.', 'Değeri, çevresindeki formla bu adla gönderir.') },
-          { name: 'showValue', type: 'boolean', default: 'true', description: t('Shows the value next to the label.', 'Değeri etiketin yanında gösterir.') },
+          { name: 'showValue', type: 'boolean', default: 'true', description: t('Shows the value next to the label. Its digits roll to the new value on drums (GlassCounter, in `glass-counter.tsx`), the way the value went.', 'Değeri etiketin yanında gösterir. Basamakları yeni değere tambur üzerinde, değerin gittiği yöne dönerek geçer (GlassCounter, `glass-counter.tsx`).') },
           { name: 'size', type: "'sm' | 'md' | 'lg' | 'xl'", default: "'md'", description: t('Track height 8, 12, 18 or 26 px; the glass scales with it.', 'Ray yüksekliği 8, 12, 18 ya da 26 px; cam onunla ölçeklenir.') },
           { name: 'startIcon / endIcon', type: "IconName | 'none'", default: "'none'", description: t('Icons at either end of the track.', 'Rayın iki ucundaki ikonlar.') },
           { name: 'color', type: 'string', default: "'#3291FF'", description: t('The filled part of the track: a hex, `rgb()` or named colour, not a CSS variable.', 'Rayın dolu kısmı: hex, `rgb()` ya da adlandırılmış bir renk; CSS değişkeni olmaz.') },
@@ -2072,8 +2072,8 @@ const popup = useGlassPopup({ opening: 'morph' })
     title: t('Menu', 'Menu'),
     name: 'GlassMenu',
     description: t(
-      'A menu its button grows into: the button\'s own glass pours towards where the menu lies, below, above or beside it, and runs the same way back. With submenus, checkbox and radio items, groups and shortcuts.',
-      'Butonunun büyüyerek dönüştüğü menü: butonun kendi camı menünün durduğu yere, alta, üste ya da yana doğru akar ve aynı yoldan geri döner. Alt menüler, onay ve seçim öğeleri, gruplar ve kısayollarla.',
+      'A menu its button grows into: the button\'s own glass is thrown towards where the menu lies, below, above or beside it, swells into it and settles, and shrinks back into the button to close. With submenus, checkbox and radio items, groups and shortcuts.',
+      'Butonunun büyüyerek dönüştüğü menü: butonun kendi camı menünün durduğu yere, alta, üste ya da yana doğru fırlar, şişerek menüye dönüşüp oturur; kapanırken butona geri küçülür. Alt menüler, onay ve seçim öğeleri, gruplar ve kısayollarla.',
     ),
     verb: t('Grow', 'Büyü'),
     signature: t('The button\'s glass grows into a full menu, on whichever side the menu lies.', 'Butonun camı, menü hangi yanda duruyorsa oraya doğru büyüyüp tam bir menüye dönüşür.'),
@@ -2125,8 +2125,8 @@ const popup = useGlassPopup({ opening: 'morph' })
       {
         type: 'p',
         text: t(
-          'The button\'s glass is the menu. Pressed, its outline grows into the menu\'s on one spring: the edge that faces the menu runs ahead and the rest follows, so the glass pours towards its place instead of scaling up. The button\'s label softens and goes as the glass leaves it, and the items stay where they are while the glass opens over them. While the menu is out the button is not there: it has become the menu. Closing runs the same path back, and a close turned round half way carries on from where it is, at the speed it has. The trigger wears Button\'s clear glass, so it needs something behind it to bend.',
-          'Butonun camı menünün kendisidir. Basılınca dış hattı tek bir yayla menününkine büyür: menüye bakan kenar önden gider, gerisi onu izler; böylece cam ölçeklenerek değil, yerine doğru akarak açılır. Cam butondan ayrılırken butonun etiketi yumuşayıp gider; öğeler yerlerinde durur, cam onların üstüne açılır. Menü açıkken buton orada değildir: menüye dönüşmüştür. Kapanış aynı yolu geri gider; yarı yolda geri çevrilen bir kapanış, bulunduğu yerden ve o anki hızıyla devam eder. Tetikleyici Button\'ın berrak camını taşır, bu yüzden bükecek bir arka plana ihtiyaç duyar.',
+          'The button\'s glass is the menu. Pressed, its outline is thrown towards the menu as a pill and swells into it: the edge that faces the menu runs ahead on a spring of its own and the size follows on another, so the edge by the button is carried along behind the body, the glass lands a little past the menu and comes back to it, and only then takes the menu\'s own corners. The button\'s label goes at once, and the items come into focus under the glass a little larger than they are and settle to their size. The opening is the context menu of iOS 26, measured frame by frame on a recording and played over this menu\'s own time (`MENU` in `engine.ts`). While the menu is out the button is not there: it has become the menu. Closing, the glass shrinks back into the button, box to box, and a close turned round half way carries on from where it is, at the speed it has. The trigger wears Button\'s clear glass, so it needs something behind it to bend.',
+          'Butonun camı menünün kendisidir. Basılınca dış hattı bir hap olarak menüye doğru fırlar ve şişerek ona dönüşür: menüye bakan kenar kendi yayıyla önden gider, boyut başka bir yayla onu izler; böylece butondaki kenar gövdenin peşinden sürüklenir, cam menüyü biraz aşıp geri gelir ve ancak o zaman menünün kendi köşelerini alır. Butonun etiketi hemen gider; öğeler camın altında, olduklarından biraz büyük netleşir ve kendi boyutlarına oturur. Açılış iOS 26\'nın bağlam menüsüdür: bir kayıtta kare kare ölçüldü ve bu menünün kendi süresine yayıldı (`engine.ts` içindeki `MENU`). Menü açıkken buton orada değildir: menüye dönüşmüştür. Kapanırken cam kutudan kutuya butona geri küçülür; yarı yolda geri çevrilen bir kapanış, bulunduğu yerden ve o anki hızıyla devam eder. Tetikleyici Button\'ın berrak camını taşır, bu yüzden bükecek bir arka plana ihtiyaç duyar.',
         ),
       },
       h('On any side', 'Her yana'),
@@ -3572,6 +3572,66 @@ const EVERY_RELEASE: Release[] = [
         text: t(
           'An expandable week/month calendar on liquid glass (`GlassCalendar`) built on UI SDK\'s Calendar: starts as a 7-day week strip, expands smoothly into a month card on the engine\'s frame, glides a persistent 2D WebGL2 magnifying glass lens horizontally or diagonally across days, includes `GlassDropdownMenu` month/year pickers, and supports per-day status dots.',
           'UI SDK Calendar üzerine kurulu, sıvı cam üzerinde genişleyebilen hafta/ay takvimi (`GlassCalendar`): 7 günlük hafta şeridi olarak başlar, motorun karesinde ay kartına pürüzsüzce genişler, kalıcı 2B WebGL2 büyüteç merceğini günler arasında yatay veya çapraz kaydırır, `GlassDropdownMenu` ay/yıl seçicilerini ve gün başına durum noktalarını içerir.',
+        ),
+      },
+    ],
+  },
+  {
+    version: '3.4.8',
+    date: '2026-12-11',
+    title: t('The value of a Slider rolls on drums.', 'Slider\'ın değeri tambur üzerinde dönüyor.'),
+    changes: [
+      {
+        kind: 'improved',
+        page: 'slider',
+        text: t(
+          'The value beside the label no longer just changes: each digit turns on a drum to the new one, up for a larger value and down for a smaller one, keeps turning while the thumb is dragged and lands with a small bounce when it stops (the "Spinning counter" of Transitions.dev). It is a new file of the kit, `glass-counter.tsx` (`GlassCounter`), which the Slider installs with it; under reduced motion the number simply changes.',
+          'Etiketin yanındaki değer artık yalnızca değişmiyor: her basamak yeni rakama bir tambur üzerinde dönüyor; değer büyüyünce yukarı, küçülünce aşağı. Başparmak sürüklenirken dönmeyi sürdürüyor, durunca küçük bir yaylanmayla yerine oturuyor (Transitions.dev\'in "Spinning counter" geçişi). Kit\'in yeni bir dosyası: `glass-counter.tsx` (`GlassCounter`); Slider ile birlikte kuruluyor. Azaltılmış harekette rakam yalnızca değişiyor.',
+        ),
+      },
+      {
+        kind: 'improved',
+        page: 'tabs',
+        text: t(
+          'The figure in the first Tabs example rolls the same way, with `GlassCounter` in place of the digit swap of 3.4.7. The Tabs item installs the file too.',
+          'İlk Tabs örneğindeki rakam da aynı şekilde dönüyor: 3.4.7\'deki basamak değişiminin yerinde `GlassCounter` var. Tabs öğesi de dosyayı kuruyor.',
+        ),
+      },
+    ],
+  },
+  {
+    version: '3.4.7',
+    date: '2026-12-11',
+    title: t('Numbers change digit by digit.', 'Rakamlar basamak basamak değişiyor.'),
+    changes: [
+      {
+        kind: 'improved',
+        page: 'tabs',
+        text: t(
+          'In the first Tabs example the figure above the control no longer rolls: the digits that changed leave upward into a blur and the new ones rise in from below and settle with a small bounce, the last two a moment after the others (the "Number pop-in" of Transitions.dev). The example no longer imports `@number-flow/react`.',
+          'İlk Tabs örneğinde kontrolün üstündeki rakam artık kaymıyor: değişen basamaklar bulanıklaşarak yukarı çıkıyor, yenileri aşağıdan gelip küçük bir yaylanmayla yerine oturuyor; son iki basamak ötekilerden bir an sonra (Transitions.dev\'in "Number pop-in" geçişi). Örnek artık `@number-flow/react` içe aktarmıyor.',
+        ),
+      },
+      {
+        kind: 'improved',
+        text: t(
+          'The counts in the changelog filters change the same way.',
+          'Sürüm notları filtrelerindeki sayılar da aynı şekilde değişiyor.',
+        ),
+      },
+    ],
+  },
+  {
+    version: '3.4.6',
+    date: '2026-12-11',
+    title: t('Menu opens the way an iOS 26 menu does: thrown towards its place, past it, and back.', 'Menu artık iOS 26 menüsü gibi açılıyor: yerine doğru fırlıyor, onu aşıyor ve geri geliyor.'),
+    changes: [
+      {
+        kind: 'improved',
+        page: 'menu',
+        text: t(
+          'Menu has a new opening, in the same time as before. The button\'s glass used to pour towards the menu on one spring, tall and narrow first, while the items waited in their place. It is now thrown towards the menu as a pill and swells into it: the edge that faces the menu and the size run on springs of their own, so the edge by the button is carried along behind the body, the glass lands past the menu (about a seventh of the way along, a little across) and comes back, and takes the menu\'s own corners as it settles. The label goes at once, and the items come into focus under the glass a fifth larger than they are and settle to their size. The motion is the context menu of iOS 26, measured frame by frame on a screen recording and played over Menu\'s own time. Closing, the glass shrinks back into the button box to box. `MENU` has the new springs (`reach`, `size`, `reachAcross`, `sizeAcross`, `contentZoom`) in place of `lead` and `follow`, and `/menu-lab` has their sliders.',
+          'Menu\'nün açılışı yenilendi, süresi aynı kaldı. Butonun camı eskiden tek bir yayla, önce uzun ve dar olarak menüye doğru akıyor, öğeler yerlerinde bekliyordu. Artık bir hap olarak menüye doğru fırlıyor ve şişerek ona dönüşüyor: menüye bakan kenar ile boyut kendi yaylarında gidiyor; böylece butondaki kenar gövdenin peşinden sürükleniyor, cam menüyü aşıyor (yol boyunca yaklaşık yedide bir, enine biraz) ve geri geliyor, otururken de menünün kendi köşelerini alıyor. Etiket hemen gidiyor; öğeler camın altında, olduklarından beşte bir büyük netleşip kendi boyutlarına oturuyor. Hareket iOS 26\'nın bağlam menüsü: bir ekran kaydında kare kare ölçüldü ve Menu\'nün kendi süresine yayıldı. Kapanırken cam kutudan kutuya butona geri küçülüyor. `MENU` içinde `lead` ve `follow` yerine yeni yaylar var (`reach`, `size`, `reachAcross`, `sizeAcross`, `contentZoom`); `/menu-lab` da bunların sürgülerini taşıyor.',
         ),
       },
     ],

@@ -570,10 +570,10 @@ Source: https://liquidglass.onemorethink.dev/docs/action-button
 > A segmented control whose selection travels as a glass lens.
 
 ```tsx
-import NumberFlow from '@number-flow/react'
 import { useState, useSyncExternalStore } from 'react'
 
 import { GlassTabs } from '@/components/liquid-glass'
+import { GlassCounter } from '@/components/liquid-glass/glass-counter'
 
 const distance = { day: 8.4, week: 52.1, month: 214, year: 2480 }
 
@@ -586,7 +586,7 @@ const watchNarrow = (change: () => void) => {
 }
 
 // Click or drag: the selection slides as a lens that bends the labels it passes.
-// The figure rolls to its new value with NumberFlow (`@number-flow/react`).
+// The figure rolls to its new value: GlassCounter turns each digit on a drum (it ships with the kit).
 export default function Demo() {
   const [range, setRange] = useState<keyof typeof distance>('week')
   const narrow = useSyncExternalStore(watchNarrow, () => matchMedia(NARROW).matches, () => false)
@@ -594,7 +594,7 @@ export default function Demo() {
     <div className="flex flex-col items-center gap-8">
       <div className="text-center">
         <p className="text-6xl font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white">
-          <NumberFlow value={distance[range]} locales="en-US" />
+          <GlassCounter value={distance[range]} locales="en-US" />
           <span className="ml-1.5 text-2xl font-medium text-neutral-500">km</span>
         </p>
         <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">Distance this {range}</p>
@@ -1581,7 +1581,7 @@ export default function Demo() {
 | `min / max / step` | `number` | `0 / 100 / 1` | The range and its step. |
 | `label` | `string` | `'Volume'` | Label above the track; an empty string hides it. |
 | `name` | `string` | — | Submits the value under this name with the form around it. |
-| `showValue` | `boolean` | `true` | Shows the value next to the label. |
+| `showValue` | `boolean` | `true` | Shows the value next to the label. Its digits roll to the new value on drums (GlassCounter, in `glass-counter.tsx`), the way the value went. |
 | `size` | `'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | Track height 8, 12, 18 or 26 px; the glass scales with it. |
 | `startIcon / endIcon` | `IconName \| 'none'` | `'none'` | Icons at either end of the track. |
 | `color` | `string` | `'#3291FF'` | The filled part of the track: a hex, `rgb()` or named colour, not a CSS variable. |
@@ -2699,7 +2699,7 @@ Source: https://liquidglass.onemorethink.dev/docs/popover
 
 # GlassMenu
 
-> A menu its button grows into: the button's own glass pours towards where the menu lies, below, above or beside it, and runs the same way back. With submenus, checkbox and radio items, groups and shortcuts.
+> A menu its button grows into: the button's own glass is thrown towards where the menu lies, below, above or beside it, swells into it and settles, and shrinks back into the button to close. With submenus, checkbox and radio items, groups and shortcuts.
 
 ```tsx
 import { HugeiconsIcon } from '@hugeicons/react'
@@ -2725,7 +2725,7 @@ const fade = (col: number, row: number) => {
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
-// Press the three dots: the round button's own glass pours down into the menu and the dots go.
+// Press the three dots: the round button's own glass is thrown down, swells into the menu and the dots go.
 // Press outside, pick an item or press Escape and it runs the same way back into the button.
 // Behind it, only the Press demo's fine grid on the page's own colour, centred on the button:
 // plain DOM, every cell draws its own top and left line, fainter towards the edge.
@@ -2820,7 +2820,7 @@ import {
 </GlassMenu>
 ```
 
-The button's glass is the menu. Pressed, its outline grows into the menu's on one spring: the edge that faces the menu runs ahead and the rest follows, so the glass pours towards its place instead of scaling up. The button's label softens and goes as the glass leaves it, and the items stay where they are while the glass opens over them. While the menu is out the button is not there: it has become the menu. Closing runs the same path back, and a close turned round half way carries on from where it is, at the speed it has. The trigger wears Button's clear glass, so it needs something behind it to bend.
+The button's glass is the menu. Pressed, its outline is thrown towards the menu as a pill and swells into it: the edge that faces the menu runs ahead on a spring of its own and the size follows on another, so the edge by the button is carried along behind the body, the glass lands a little past the menu and comes back to it, and only then takes the menu's own corners. The button's label goes at once, and the items come into focus under the glass a little larger than they are and settle to their size. The opening is the context menu of iOS 26, measured frame by frame on a recording and played over this menu's own time (`MENU` in `engine.ts`). While the menu is out the button is not there: it has become the menu. Closing, the glass shrinks back into the button, box to box, and a close turned round half way carries on from where it is, at the speed it has. The trigger wears Button's clear glass, so it needs something behind it to bend.
 
 ## On any side
 
