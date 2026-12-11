@@ -880,8 +880,24 @@ const NAV_BTN =
 
 const HEADER_TRIGGER = 'h-8 px-3 text-[13px] font-semibold tracking-[-0.015em]'
 const HEADER_MENU =
-  'min-w-36 p-1.5 text-[13px] [&_[data-glass-list]]:max-h-60 [&_[data-glass-list]]:overflow-y-auto [&_[data-glass-list]]:[scrollbar-width:none] [&_[data-glass-list]::-webkit-scrollbar]:hidden'
+  'min-w-36 p-1.5 text-[13px] [&_[data-glass-list]]:max-h-60 [&_[data-glass-list]]:overflow-y-auto [&_[data-glass-list]]:[scrollbar-width:thin] [&_[data-glass-list]]:[scrollbar-color:transparent_transparent] [&_[data-glass-list][data-scrolling]]:[scrollbar-color:rgba(128,128,128,0.45)_transparent] [&_[data-glass-list]::-webkit-scrollbar]:w-1 [&_[data-glass-list]::-webkit-scrollbar-track]:bg-transparent [&_[data-glass-list]::-webkit-scrollbar-thumb]:rounded-full [&_[data-glass-list]::-webkit-scrollbar-thumb]:bg-transparent [&_[data-glass-list][data-scrolling]::-webkit-scrollbar-thumb]:bg-neutral-500/45'
 const HEADER_ITEM = 'h-[38px] shrink-0 justify-between rounded-full px-3.5 text-[13px]'
+
+const scrollTimers = new WeakMap<HTMLElement, number>()
+function onMenuScroll(e: React.UIEvent<HTMLElement>) {
+  const el = e.target instanceof HTMLElement ? e.target : null
+  if (!el) return
+  el.dataset.scrolling = ''
+  const prev = scrollTimers.get(el)
+  if (prev) window.clearTimeout(prev)
+  scrollTimers.set(
+    el,
+    window.setTimeout(() => {
+      delete el.dataset.scrolling
+      scrollTimers.delete(el)
+    }, 700),
+  )
+}
 
 type GridInnerProps = {
   gridState: CalendarGridState
@@ -1309,7 +1325,7 @@ export function GlassCalendar({
               >
                 {activeMonthLabel}
               </GlassDropdownMenuTrigger>
-              <GlassDropdownMenuContent align="start" className={HEADER_MENU}>
+              <GlassDropdownMenuContent align="start" onScrollCapture={onMenuScroll} className={HEADER_MENU}>
                 {monthOptions.map((opt) => (
                   <GlassDropdownMenuItem
                     key={opt.value}
@@ -1332,7 +1348,7 @@ export function GlassCalendar({
               >
                 {activeYear}
               </GlassDropdownMenuTrigger>
-              <GlassDropdownMenuContent align="start" className={`${HEADER_MENU} min-w-28`}>
+              <GlassDropdownMenuContent align="start" onScrollCapture={onMenuScroll} className={`${HEADER_MENU} min-w-28`}>
                 {yearOptions.map((y) => (
                   <GlassDropdownMenuItem
                     key={y}
