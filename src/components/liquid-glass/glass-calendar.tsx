@@ -181,14 +181,16 @@ const CALENDAR_OPTICS: GlassOptics = {
   dispersion: 0,
   magnify: 0,
   light: 0,
+  reflection: 0,
+  mirror: 0,
   cursorLight: false,
   shadow: 0,
 }
 const DARK = {
-  tintColor: '#282828',
-  tint: 0.62,
+  tintColor: '#000000',
+  tint: 0.58,
   borderColor: '#ffffff',
-  borderAlpha: 0.45,
+  borderAlpha: 0.28,
   outlineColor: '#000000',
   outlineAlpha: 0.17,
 }
@@ -197,7 +199,7 @@ const SLACK = { y: 280 }
 
 const FALLBACK: Record<GlassMaterial, string> = {
   clear:
-    'border border-black/8 bg-white/(--glass-calendar-tint) text-neutral-900 backdrop-blur-(--glass-calendar-blur) backdrop-saturate-150 dark:border-white/15 dark:bg-[#282828]/(--glass-calendar-tint-dark) dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
+    'border border-black/8 bg-white/(--glass-calendar-tint) text-neutral-900 backdrop-blur-(--glass-calendar-blur) backdrop-saturate-150 dark:border-white/15 dark:bg-black/(--glass-calendar-tint-dark) dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
   tinted: '',
 }
 
