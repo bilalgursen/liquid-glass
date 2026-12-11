@@ -1,7 +1,8 @@
 'use client'
 
-// GlassCalendar — an expandable week/month calendar on liquid glass with a travelling
-// liquid selection indicator and optional per-day status dots.
+// GlassCalendar — an expandable week/month calendar on liquid glass whose selection
+// travels as a real WebGL2 magnifying glass lens (like GlassTabs' GlassLens, in 2D)
+// with optional per-day status dots.
 //
 //   <GlassCalendar
 //     defaultValue="2026-12-10"
@@ -15,15 +16,16 @@
 //
 // Starts as a compact 7-day week strip (or an expanded month card with `defaultView="month"`)
 // and smoothly expands/collapses on the engine's own frame (`engine.drive`), so the glass
-// surface resizes in lockstep with the grid. Selecting a day sends a spring-driven liquid
-// droplet gliding horizontally across the week or diagonally across rows in month view,
-// stretching along its velocity vector as it travels and settling into a crisp pill.
+// card resizes in lockstep with the grid. Selecting another day — or pressing and dragging
+// across dates — opens a clear WebGL2 magnifying lens that glides horizontally in week view
+// or diagonally across rows in month view, bending and magnifying the numbers and status
+// dots underneath before settling into a frosted glass highlight pill.
 //
 // Behaviour (keyboard arrow navigation, roving tab stop, locale-aware month and weekday
 // names, min/max bounds, unavailable matchers, ARIA grid semantics) comes from UI SDK's
 // Calendar (`@ui-sdk/react/calendar`). Needs @ui-sdk/core and @ui-sdk/react.
-// Without WebGL2 the card falls back to frosted CSS; with reduced motion the grid and
-// selection indicator snap immediately without travel. COPY VERBATIM. MIT.
+// Without WebGL2 the card and highlight fall back to frosted CSS; with reduced motion
+// the grid and highlight snap immediately without travel. COPY VERBATIM. MIT.
 
 import {
   Calendar,
@@ -53,8 +55,20 @@ import {
   type HTMLAttributes,
 } from 'react'
 
-import { clamp, getGlassEngine, stepSpring, type GlassTempo, type Spring } from './engine'
-import { GlassLayer, useGlassTempo, type GlassMaterial, type GlassOptics } from './glass-layer'
+import { drawAround } from './dom-snapshot'
+import {
+  SPRINGS,
+  clamp,
+  getGlassEngine,
+  lerp,
+  stepSpring,
+  surfaceColorOf,
+  type GlassTempo,
+  type GlassView,
+  type Rgb,
+  type Spring,
+} from './engine'
+import { GlassLayer, GlassStyles, useGlassTempo, type GlassMaterial, type GlassOptics } from './glass-layer'
 
 export { createCalendarController }
 
@@ -137,22 +151,21 @@ export type GlassCalendarProps = {
 
 /**
  * Geometry and spring constants for GlassCalendar.
- *   row        — height of each week row in px
- *   expand     — spring for week ↔ month height and row-offset transition
- *   indicator  — spring for the primary liquid selection droplet
- *   trail      — softer spring for the trailing liquid droplet that merges on arrival
- *   stretch    — velocity divisor and maximum stretch ratio along travel direction
+ *   row     — height of each week row in px
+ *   expand  — spring for week ↔ month height and row-offset transition
  */
 export const CALENDAR = {
   row: 44,
   expand: { omega: 17, zeta: 0.92 },
   expandQuick: { omega: 24, zeta: 0.96 },
-  indicator: { omega: 22, zeta: 0.78 },
-  indicatorQuick: { omega: 30, zeta: 0.85 },
-  trail: { omega: 14, zeta: 0.88 },
-  trailQuick: { omega: 20, zeta: 0.92 },
-  stretch: { speed: 900, max: 0.34, squeeze: 0.45 },
 } as const
+
+// Lens optics matching GlassLens (glass-lens.tsx), tuned for circular/pill day cells.
+const OPTION_UNITS = 80
+const LENS_OPTICS = (OPTION_UNITS * 1.35) / 120
+const TRAVEL_SWELL = 0.28
+const HOLD = 100
+const GRACE = 80
 
 const TINT = 0.72
 const BLUR = 10.25
@@ -287,6 +300,555 @@ function onFrames(advance: (dt: number) => boolean) {
   }
 }
 
+// ── 2D WebGL2 Magnifying Lens (modeled on GlassLens for a 2D calendar grid) ──
+
+type LensBox = { x: number; y: number; w: number; h: number }
+
+const visibleColor = (c: string) => !!c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c) && !/\/\s*0\)$/.test(c)
+
+/**
+ * Paints visible day numbers, today rings, and status dots inside `root` into `back`
+ * (beneath the clear lens) and `front` (in the selected colour, clipped to the lens edge).
+ */
+function paintCalendarCells(
+  back: CanvasRenderingContext2D,
+  front: CanvasRenderingContext2D,
+  root: HTMLElement,
+  selectedColor: string,
+  through: (own: string) => string,
+) {
+  const o = root.getBoundingClientRect()
+  const walk = (el: Element) => {
+    if (el instanceof HTMLCanvasElement || el.tagName === 'THEAD' || el.hasAttribute('data-glass-highlight')) return
+    const st = getComputedStyle(el)
+    if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) < 0.05) return
+    const r = el.getBoundingClientRect()
+    // Clip to the visible root viewport (hides collapsed rows in week view).
+    if (r.bottom <= o.top + 1 || r.top >= o.bottom - 1) return
+    const x = r.left - o.left
+    const y = r.top - o.top
+    if (st.display !== 'contents' && r.width >= 2 && r.height >= 2 && !el.hasAttribute('data-glass-cal-hover')) {
+      const radius = Math.min(parseFloat(st.borderTopLeftRadius) || 0, r.width / 2, r.height / 2)
+      if (visibleColor(st.backgroundColor)) {
+        for (const ctx of [back, front]) {
+          ctx.beginPath()
+          ctx.roundRect(x, y, r.width, r.height, radius)
+          ctx.fillStyle = st.backgroundColor
+          ctx.fill()
+        }
+      }
+      const bw = parseFloat(st.borderTopWidth) || 0
+      if (bw > 0 && st.borderTopStyle !== 'none' && visibleColor(st.borderTopColor)) {
+        back.beginPath()
+        back.roundRect(x + bw / 2, y + bw / 2, r.width - bw, r.height - bw, Math.max(0, radius - bw / 2))
+        back.lineWidth = bw
+        back.strokeStyle = st.borderTopColor
+        back.stroke()
+      }
+    }
+    for (const n of el.childNodes) {
+      if (n instanceof Element) walk(n)
+      else if (n.nodeType === Node.TEXT_NODE && n.textContent?.trim()) {
+        const range = document.createRange()
+        range.selectNodeContents(n)
+        const m = range.getBoundingClientRect()
+        if (m.width < 1) continue
+        const text = n.textContent.trim()
+        for (const [ctx, color] of [
+          [back, through(st.color)],
+          [front, selectedColor],
+        ] as const) {
+          ctx.font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`
+          ctx.letterSpacing = st.letterSpacing === 'normal' ? '0px' : st.letterSpacing
+          ctx.textAlign = 'left'
+          ctx.textBaseline = 'alphabetic'
+          const mt = ctx.measureText(text)
+          ctx.fillStyle = color
+          ctx.fillText(
+            text,
+            m.left - o.left,
+            m.top - o.top + (m.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent,
+          )
+        }
+      }
+    }
+  }
+  walk(root)
+}
+
+function CalendarLens({
+  value,
+  month,
+  view: calendarView,
+  disabled = false,
+}: {
+  value: string | null
+  month: string
+  view: GlassCalendarView
+  disabled?: boolean
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const syncRef = useRef<((slide: boolean) => void) | null>(null)
+  const prevMonthRef = useRef(month)
+  const prevViewRef = useRef(calendarView)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const root = canvas?.parentElement
+    const ctx = canvas?.getContext('2d')
+    const engine = disabled ? null : getGlassEngine()
+    if (!canvas || !root || !ctx || !engine) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+    let target: LensBox | null = null
+    let active = false
+    let pressed = false
+    let finger = -1
+    let byKey = false
+    let dragX: number | null = null
+    let dragY: number | null = null
+    let apart = false
+    let leaving = false
+    let holdTimer = 0
+    let graceTimer = 0
+    let fade: Animation | null = null
+    let color: Rgb = [1, 1, 1]
+    let surface: Rgb = [1, 1, 1]
+    let selectedColor = 'white'
+    let track: Rgb = [0.2, 0.2, 0.2]
+
+    const luminance = (c: readonly number[]) => {
+      const [r, g, b] = c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const reads = (css: string) => {
+      const c = engine.resolveColor(css)
+      const a = luminance([0, 1, 2].map((i) => lerp(track[i], c[i], c[3])))
+      const b = luminance(track)
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+    }
+    const through = (own: string) => (reads(selectedColor) >= reads(own) ? selectedColor : own)
+
+    const mx: Spring = { x: 0, v: 0 }
+    const my: Spring = { x: 0, v: 0 }
+    const mw: Spring = { x: 0, v: 0 }
+    const mh: Spring = { x: 0, v: 0 }
+    const press: Spring = { x: 0, v: 0 }
+    const bud: Spring = { x: 1, v: 0 }
+
+    const place = (b: LensBox) => {
+      mx.x = b.x
+      my.x = b.y
+      mw.x = b.w
+      mh.x = b.h
+      mx.v = my.v = mw.v = mh.v = 0
+    }
+
+    const dayCells = () => {
+      const a = root.getBoundingClientRect()
+      return [...root.querySelectorAll<HTMLElement>('[data-glass-cal-day]')]
+        .filter((el) => {
+          const st = getComputedStyle(el)
+          if (parseFloat(st.opacity) < 0.1 || el.hasAttribute('data-disabled')) return false
+          const r = el.getBoundingClientRect()
+          return r.bottom > a.top + 2 && r.top < a.bottom - 2
+        })
+        .map((el) => {
+          const b = el.getBoundingClientRect()
+          const size = Math.min(38, Math.round(Math.min(b.width, b.height) - 2))
+          return { el, x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, w: size, h: size }
+        })
+    }
+
+    const nearest = (x: number, y: number, list = dayCells()) => {
+      let best: ReturnType<typeof dayCells>[number] | null = null
+      let d = Infinity
+      for (const o of list) {
+        const dd = Math.hypot(o.x - x, o.y - y)
+        if (dd < d) {
+          d = dd
+          best = o
+        }
+      }
+      return best
+    }
+
+    const clampGoal = (x: number, y: number, all: ReturnType<typeof dayCells>, near: ReturnType<typeof dayCells>[number]): LensBox => {
+      const xs = all.map((o) => o.x)
+      const ys = all.map((o) => o.y)
+      return {
+        x: clamp(x, Math.min(...xs), Math.max(...xs)),
+        y: clamp(y, Math.min(...ys), Math.max(...ys)),
+        w: near.w,
+        h: near.h,
+      }
+    }
+
+    const stop = () => {
+      active = false
+      press.x = press.v = 0
+      apart = leaving = false
+      bud.x = 1
+      bud.v = 0
+      fade?.cancel()
+      fade = null
+      if (target) place(target)
+      delete root.dataset.glassMoving
+      delete root.dataset.glassTraveling
+      view.dirty = true
+    }
+
+    let wasTraveling = false
+    const start = () => {
+      if (active || !target) return
+      place(target)
+      active = true
+    }
+
+    const view: GlassView = {
+      canvas,
+      ctx,
+      dirty: false,
+      visible: false,
+      step: (dt, still) => {
+        if (!active || !target) return false
+        if (still) {
+          stop()
+          return false
+        }
+        let goal: LensBox = target
+        const dragging = dragX !== null && dragY !== null
+        if (dragging) {
+          const all = dayCells()
+          const near = nearest(dragX!, dragY!, all)
+          if (near && all.length) goal = clampGoal(dragX!, dragY!, all, near)
+        } else if (apart) {
+          goal = { x: mx.x, y: my.x, w: mw.x, h: mh.x }
+        }
+        const spring = dragging ? SPRINGS.drag : SPRINGS.slide
+        const a = stepSpring(mx, goal.x, spring, dt)
+        const b = stepSpring(my, goal.y, spring, dt)
+        const c = stepSpring(mw, goal.w, spring, dt)
+        const d = stepSpring(mh, goal.h, spring, dt)
+        const traveling = !dragging && Math.hypot(mx.x - goal.x, my.x - goal.y) > target.w * 0.08
+        if (wasTraveling && !traveling && !pressed && !apart && !leaving) engine.light(view, { brief: true })
+        wasTraveling = traveling
+        const open = pressed || traveling || apart
+        if (!open || leaving) delete root.dataset.glassTraveling
+        else if ('glassMoving' in root.dataset) root.dataset.glassTraveling = ''
+        const e = stepSpring(press, open ? 1 : 0, SPRINGS.press, dt)
+        const g = stepSpring(bud, leaving ? 0 : 1, SPRINGS.press, dt)
+        if (leaving && bud.x < 0.02) {
+          stop()
+          return false
+        }
+        const moving = a || b || c || d || e || g
+        if (!moving && !pressed && !apart && !engine.lit(view)) stop()
+        return moving
+      },
+      lens: () => {
+        if (!active || !target) return null
+        const s = clamp(bud.x, 0, 1.15)
+        if (s < 0.02) return null
+        const p = clamp(press.x, -0.12, 1.15)
+        const pc = clamp(press.x)
+        const frost = 1 - pc
+        const padX = 16
+        const tall = Math.max(target.h, mh.x)
+        const padTop = Math.round(tall * 0.35 + 8)
+        const padBottom = Math.round(tall * 1.0 + 10)
+        const box = root.getBoundingClientRect()
+        const unit = (mh.x / OPTION_UNITS) * s
+        const swell = 1 + TRAVEL_SWELL * p
+        const hx = (mw.x / 2) * swell * s
+        const hy = (mh.x / 2) * swell * s
+        const bevel = lerp(OPTION_UNITS * 0.42, 62 * LENS_OPTICS, pc)
+        return {
+          left: -padX,
+          top: -padTop,
+          width: root.offsetWidth + 2 * padX,
+          height: root.offsetHeight + padTop + padBottom,
+          unit,
+          cx: padX + mx.x,
+          cy: padTop + my.x,
+          hx,
+          hy,
+          radius: 999,
+          bodyX: 0,
+          bevel,
+          shadow: 0.12 * lerp(0.55, 1, pc),
+          shadowSoftness: 34 * LENS_OPTICS * lerp(0.6, 1, pc),
+          shadowOffset: 22 * LENS_OPTICS * lerp(0.5, 1, pc),
+          strength: pc,
+          color,
+          surface,
+          edgeClear: 0,
+          refraction: {
+            paint: (back, front) => {
+              back.translate(padX, padTop)
+              front.translate(padX, padTop)
+              paintCalendarCells(back, front, root, selectedColor, through)
+            },
+            refract: lerp(6, 37, pc) * LENS_OPTICS * lerp(0.06, 1, pc),
+            magnify: 0.14 * pc,
+            dispersion: 0.14 * pc,
+            blurCenter: lerp(0.35, 3.5, frost),
+            blurEdge: lerp(2.0, 3.5, frost),
+            frost,
+          },
+          cursorLight: true,
+          pointerLight: true,
+          reflection: {
+            height: tall,
+            paint: (around, reach) => {
+              drawAround(
+                around,
+                document.body,
+                { left: box.left - padX, top: box.top - padTop, width: root.offsetWidth + 2 * padX, height: root.offsetHeight + padTop + padBottom },
+                reach,
+                {
+                  skip: (el) => el === canvas || el.hasAttribute('data-glass-skip'),
+                  onStale: () => {
+                    view.dirty = true
+                    engine.wake()
+                  },
+                },
+              )
+            },
+          },
+          screenX: box.left + mx.x,
+          screenY: box.top + my.x,
+        }
+      },
+      drawn: () => {
+        if (!active || 'glassMoving' in root.dataset) return
+        root.dataset.glassMoving = ''
+        root.dataset.glassTraveling = ''
+      },
+      lost: () => {
+        clearTimeout(holdTimer)
+        clearTimeout(graceTimer)
+        pressed = false
+        finger = -1
+        dragX = dragY = null
+        stop()
+      },
+    }
+
+    const measure = (): LensBox | null => {
+      const hl = root.querySelector<HTMLElement>('[data-glass-highlight]')
+      const el = hl?.parentElement
+      if (!hl || !el) return null
+      const a = root.getBoundingClientRect()
+      const b = hl.getBoundingClientRect()
+      if (b.width < 2 || b.height < 2) return null
+      // Skip if the selected row is outside the visible clip (e.g. different week in week view)
+      if (b.bottom <= a.top + 2 || b.top >= a.bottom - 2) return null
+      const s = engine.resolveColor(surfaceColorOf(root.closest('[data-glass-host]') ?? root.parentElement))
+      surface = [s[0], s[1], s[2]]
+      track = surface
+      const c = engine.resolveColor(getComputedStyle(hl).backgroundColor)
+      color = [lerp(s[0], c[0], c[3]), lerp(s[1], c[1], c[3]), lerp(s[2], c[2], c[3])]
+      if (!active) selectedColor = getComputedStyle(el).color
+      return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, w: b.width, h: b.height }
+    }
+
+    const sync = (slide: boolean) => {
+      const keepColor = selectedColor
+      const old = target
+      const next = measure()
+      const same =
+        !!next &&
+        !!old &&
+        Math.abs(next.x - old.x) < 0.5 &&
+        Math.abs(next.y - old.y) < 0.5 &&
+        Math.abs(next.w - old.w) < 0.5 &&
+        Math.abs(next.h - old.h) < 0.5
+      if (same) return
+      if (apart) {
+        apart = leaving = false
+        clearTimeout(graceTimer)
+        fade?.cancel()
+        fade = null
+      }
+      if (!slide || byKey || !next || !old || !view.visible || reduced.matches) {
+        target = next
+        if (active && !pressed) stop()
+        return
+      }
+      selectedColor = keepColor
+      start()
+      target = next
+      view.dirty = true
+      engine.wake()
+    }
+    syncRef.current = sync
+    sync(false)
+
+    // 2D press, hold, drag-to-scrub, release
+    let downX = 0
+    let downY = 0
+    let moved = false
+    const localX = (e: PointerEvent) => e.clientX - root.getBoundingClientRect().left
+    const localY = (e: PointerEvent) => e.clientY - root.getBoundingClientRect().top
+
+    const appear = () => {
+      holdTimer = 0
+      if (!pressed || active || !target || !view.visible) return
+      const all = dayCells()
+      if (!all.length) return
+      const x = dragX ?? downX
+      const y = dragY ?? downY
+      const near = nearest(x, y, all)
+      if (!near) return
+      place(clampGoal(x, y, all, near))
+      bud.x = bud.v = 0
+      press.x = 1
+      press.v = 0
+      apart = active = true
+      dragX = x
+      dragY = y
+      const hl = root.querySelector('[data-glass-highlight]')
+      fade = hl?.animate([{ opacity: getComputedStyle(hl).opacity }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'both' }) ?? null
+      view.dirty = true
+      engine.wake()
+    }
+
+    const leave = () => {
+      graceTimer = 0
+      if (!apart || pressed) return
+      leaving = true
+      fade?.reverse()
+      engine.wake()
+    }
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId !== finger) return
+      const x = localX(e)
+      const y = localY(e)
+      if (!moved && Math.hypot(x - downX, y - downY) < 4) return
+      moved = true
+      dragX = x
+      dragY = y
+      if (holdTimer) {
+        clearTimeout(holdTimer)
+        appear()
+      }
+      engine.wake()
+    }
+
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId !== finger) return
+      finger = -1
+      removeEventListener('pointermove', onMove)
+      removeEventListener('pointerup', onUp)
+      removeEventListener('pointercancel', onUp)
+      clearTimeout(holdTimer)
+      holdTimer = 0
+      pressed = false
+      if (moved && dragX !== null && dragY !== null && e.type === 'pointerup') {
+        const near = nearest(dragX, dragY)
+        if (near && !near.el.querySelector('[data-glass-highlight]')) {
+          near.el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }))
+          near.el.click()
+        } else {
+          apart = false
+        }
+      }
+      if (apart) {
+        if (e.type === 'pointercancel') leave()
+        else graceTimer = window.setTimeout(leave, GRACE)
+      }
+      dragX = dragY = null
+      engine.wake()
+    }
+
+    const onDown = (e: PointerEvent) => {
+      byKey = false
+      if (e.button !== 0 || finger !== -1 || reduced.matches || !target || !view.visible) return
+      const cell = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-glass-cal-day]') : null
+      if (!cell || cell.hasAttribute('data-disabled')) return
+      clearTimeout(holdTimer)
+      clearTimeout(graceTimer)
+      if (leaving) stop()
+      pressed = true
+      finger = e.pointerId
+      moved = false
+      downX = localX(e)
+      downY = localY(e)
+      const other = !active && !cell.querySelector('[data-glass-highlight]')
+      if (other) holdTimer = window.setTimeout(appear, HOLD)
+      else {
+        start()
+        view.dirty = true
+      }
+      addEventListener('pointermove', onMove)
+      addEventListener('pointerup', onUp)
+      addEventListener('pointercancel', onUp)
+      engine.wake()
+    }
+
+    const onKey = () => {
+      byKey = true
+    }
+    const onDragStart = (e: DragEvent) => {
+      if (finger !== -1) e.preventDefault()
+    }
+
+    root.addEventListener('pointerdown', onDown)
+    root.addEventListener('keydown', onKey, { capture: true })
+    root.addEventListener('dragstart', onDragStart)
+    const io = new IntersectionObserver(([entry]) => {
+      view.visible = entry.isIntersecting
+    })
+    io.observe(root)
+    const ro = new ResizeObserver(() => {
+      if (!active) sync(false)
+    })
+    ro.observe(root)
+    engine.add(view)
+
+    return () => {
+      engine.remove(view)
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      io.disconnect()
+      ro.disconnect()
+      root.removeEventListener('pointerdown', onDown)
+      root.removeEventListener('keydown', onKey, { capture: true })
+      root.removeEventListener('dragstart', onDragStart)
+      removeEventListener('pointermove', onMove)
+      removeEventListener('pointerup', onUp)
+      removeEventListener('pointercancel', onUp)
+      clearTimeout(holdTimer)
+      clearTimeout(graceTimer)
+      fade?.cancel()
+      syncRef.current = null
+      delete root.dataset.glassMoving
+      delete root.dataset.glassTraveling
+    }
+  }, [disabled])
+
+  useEffect(() => {
+    const monthChanged = prevMonthRef.current !== month
+    const viewChanged = prevViewRef.current !== calendarView
+    prevMonthRef.current = month
+    prevViewRef.current = calendarView
+    // Slide smoothly when picking another date in the same month/view; snap cleanly on month or view change.
+    syncRef.current?.(!monthChanged && !viewChanged)
+  }, [value, month, calendarView])
+
+  return (
+    <>
+      <GlassStyles />
+      <canvas
+        ref={canvasRef}
+        aria-hidden
+        style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }}
+      />
+    </>
+  )
+}
+
 const ChevronLeft = () => (
   <svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
     <path d="M10 3.5L5.5 8L10 12.5" />
@@ -317,7 +879,7 @@ const ChevronDown = ({ flipped }: { flipped: boolean }) => (
 )
 
 const NAV_BTN =
-  'inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-600 transition-[background-color,color,transform] duration-150 hover:bg-black/[0.06] hover:text-neutral-950 active:scale-95 disabled:pointer-events-none disabled:opacity-30 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-neutral-300 dark:hover:bg-white/[0.1] dark:hover:text-white'
+  'inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-600 transition-[background-color,color,transform,box-shadow] duration-150 hover:bg-black/[0.06] hover:text-neutral-950 hover:ring-1 hover:ring-inset hover:ring-black/10 active:scale-95 disabled:pointer-events-none disabled:opacity-30 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-neutral-300 dark:hover:bg-white/[0.12] dark:hover:text-white dark:hover:ring-white/20'
 
 type GridInnerProps = {
   gridState: CalendarGridState
@@ -327,10 +889,6 @@ type GridInnerProps = {
   indicators?: Record<string, GlassCalendarIndicator | readonly GlassCalendarIndicator[]>
   quick: boolean
   hostRef: React.RefObject<HTMLDivElement | null>
-  dropletClipRef: React.RefObject<HTMLDivElement | null>
-  dropletMoverRef: React.RefObject<HTMLDivElement | null>
-  leadRef: React.RefObject<HTMLSpanElement | null>
-  trailRef: React.RefObject<HTMLSpanElement | null>
   onWeekStepReady: (info: { activeWeek: CalendarGridCell[]; weekCount: number }) => void
 }
 
@@ -342,10 +900,6 @@ function CalendarGridBody({
   indicators,
   quick,
   hostRef,
-  dropletClipRef,
-  dropletMoverRef,
-  leadRef,
-  trailRef,
   onWeekStepReady,
 }: GridInnerProps) {
   const tbodyRef = useRef<HTMLTableSectionElement>(null)
@@ -371,61 +925,18 @@ function CalendarGridBody({
     onWeekStepReady({ activeWeek, weekCount })
   }, [weeks, activeWeekIndex, weekCount, onWeekStepReady])
 
-  // Target geometry for expand/collapse & row offset
   const targetHeight = view === 'week' ? CALENDAR.row : weekCount * CALENDAR.row
   const targetOffset = view === 'week' ? -activeWeekIndex * CALENDAR.row : 0
 
-  // Spring state for viewport height & row offset, and 2D liquid selection indicator
   const animRef = useRef({
     initialized: false,
     height: { x: targetHeight, v: 0 } as Spring,
     offset: { x: targetOffset, v: 0 } as Spring,
     targetHeight,
     targetOffset,
-    // Selection droplet
-    indVisible: false,
-    indMonth: gridState.month,
-    indX: { x: 0, v: 0 } as Spring,
-    indY: { x: 0, v: 0 } as Spring,
-    trailX: { x: 0, v: 0 } as Spring,
-    trailY: { x: 0, v: 0 } as Spring,
-    indTargetX: 0,
-    indTargetY: 0,
-    indW: 36,
-    indH: 36,
   })
 
   const framesRef = useRef<ReturnType<typeof onFrames> | null>(null)
-
-  const paintIndicator = useCallback(() => {
-    const a = animRef.current
-    const lead = leadRef.current
-    const trail = trailRef.current
-    if (!lead || !trail) return
-    if (!a.indVisible) {
-      lead.style.opacity = '0'
-      trail.style.opacity = '0'
-      return
-    }
-    const speed = Math.hypot(a.indX.v, a.indY.v)
-    const stretch = clamp(speed / CALENDAR.stretch.speed, 0, CALENDAR.stretch.max)
-    const scaleX = 1 + stretch
-    const scaleY = 1 / (1 + stretch * CALENDAR.stretch.squeeze)
-    const angle = speed > 4 ? Math.atan2(a.indY.v, a.indX.v) : 0
-
-    lead.style.opacity = '1'
-    lead.style.width = `${a.indW}px`
-    lead.style.height = `${a.indH}px`
-    lead.style.transform = `translate3d(${(a.indX.x - a.indW / 2).toFixed(2)}px, ${(a.indY.x - a.indH / 2).toFixed(2)}px, 0) rotate(${angle.toFixed(4)}rad) scale(${scaleX.toFixed(4)}, ${scaleY.toFixed(4)})`
-
-    const lag = Math.hypot(a.indX.x - a.trailX.x, a.indY.x - a.trailY.x)
-    const trailAlpha = clamp(lag / 14, 0, 0.55)
-    const trailScale = clamp(0.72 + (1 - clamp(lag / 80, 0, 1)) * 0.22, 0.65, 0.94)
-    trail.style.opacity = trailAlpha > 0.01 ? trailAlpha.toFixed(3) : '0'
-    trail.style.width = `${a.indW}px`
-    trail.style.height = `${a.indH}px`
-    trail.style.transform = `translate3d(${(a.trailX.x - a.indW / 2).toFixed(2)}px, ${(a.trailY.x - a.indH / 2).toFixed(2)}px, 0) scale(${trailScale.toFixed(3)})`
-  }, [leadRef, trailRef])
 
   const paintLayout = useCallback(() => {
     const a = animRef.current
@@ -438,46 +949,27 @@ function CalendarGridBody({
         ;(tbody.children[i] as HTMLElement).style.transform = ty
       }
     }
-    if (dropletClipRef.current) dropletClipRef.current.style.height = h
-    if (dropletMoverRef.current) dropletMoverRef.current.style.transform = ty
-  }, [dropletClipRef, dropletMoverRef])
+  }, [])
 
-  // Setup engine-driven frame loop once
   useEffect(() => {
     const frames = onFrames((dt) => {
       const a = animRef.current
-      const q = quickRef.current
-      const expandSpring = q ? CALENDAR.expandQuick : CALENDAR.expand
-      const indSpring = q ? CALENDAR.indicatorQuick : CALENDAR.indicator
-      const trailSpring = q ? CALENDAR.trailQuick : CALENDAR.trail
-
+      const expandSpring = quickRef.current ? CALENDAR.expandQuick : CALENDAR.expand
       const hMoving = stepSpring(a.height, a.targetHeight, expandSpring, dt)
       const oMoving = stepSpring(a.offset, a.targetOffset, expandSpring, dt)
-
-      let iMoving = false
-      if (a.indVisible) {
-        const ix = stepSpring(a.indX, a.indTargetX, indSpring, dt)
-        const iy = stepSpring(a.indY, a.indTargetY, indSpring, dt)
-        const tx = stepSpring(a.trailX, a.indTargetX, trailSpring, dt)
-        const ty = stepSpring(a.trailY, a.indTargetY, trailSpring, dt)
-        iMoving = ix || iy || tx || ty
-      }
-
       paintLayout()
-      paintIndicator()
       if (hMoving || oMoving) {
         hostRef.current?.dispatchEvent(new Event('glass-measure'))
       }
-      return hMoving || oMoving || iMoving
+      return hMoving || oMoving
     })
     framesRef.current = frames
     return () => {
       frames.stop()
       framesRef.current = null
     }
-  }, [hostRef, paintIndicator, paintLayout])
+  }, [hostRef, paintLayout])
 
-  // Drive expand/collapse and active-week offset whenever view / activeWeekIndex / weekCount changes
   useEffect(() => {
     const a = animRef.current
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -495,81 +987,9 @@ function CalendarGridBody({
     framesRef.current?.run()
   }, [targetHeight, targetOffset, hostRef, paintLayout])
 
-  // Ensure newly rendered <tr> rows immediately inherit current offset on month change
   useEffect(() => {
     paintLayout()
   }, [gridState.month, gridState.weeks, paintLayout])
-
-  // Measure selected day cell and drive 2D liquid indicator
-  useEffect(() => {
-    const a = animRef.current
-    const tbody = tbodyRef.current
-    if (!tbody) return
-
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const monthChanged = a.indMonth !== gridState.month
-    a.indMonth = gridState.month
-
-    if (!selected) {
-      a.indVisible = false
-      paintIndicator()
-      return
-    }
-
-    const cell = tbody.querySelector<HTMLElement>(`[data-glass-cal-day="${selected}"]`)
-    if (!cell) {
-      a.indVisible = false
-      paintIndicator()
-      return
-    }
-
-    const tbodyRect = tbody.getBoundingClientRect()
-    const cellRect = cell.getBoundingClientRect()
-    const cx = cellRect.left - tbodyRect.left + cellRect.width / 2
-    const cy = cellRect.top - tbodyRect.top - a.offset.x + cellRect.height / 2
-    const size = Math.min(36, Math.round(Math.min(cellRect.width, cellRect.height) - 4))
-    a.indW = size
-    a.indH = size
-    a.indTargetX = cx
-    a.indTargetY = cy
-
-    if (!a.indVisible || monthChanged || reduced) {
-      a.indVisible = true
-      a.indX = { x: cx, v: 0 }
-      a.indY = { x: cy, v: 0 }
-      a.trailX = { x: cx, v: 0 }
-      a.trailY = { x: cy, v: 0 }
-      paintIndicator()
-      return
-    }
-
-    framesRef.current?.run()
-  }, [selected, gridState.month, gridState.weeks, paintIndicator])
-
-  // Re-measure indicator on container resize so it stays centered on responsive widths
-  useEffect(() => {
-    const tbody = tbodyRef.current
-    if (!tbody || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(() => {
-      const a = animRef.current
-      if (!a.indVisible || !selected) return
-      const cell = tbody.querySelector<HTMLElement>(`[data-glass-cal-day="${selected}"]`)
-      if (!cell) return
-      const tbodyRect = tbody.getBoundingClientRect()
-      const cellRect = cell.getBoundingClientRect()
-      const cx = cellRect.left - tbodyRect.left + cellRect.width / 2
-      const cy = cellRect.top - tbodyRect.top - a.offset.x + cellRect.height / 2
-      a.indTargetX = cx
-      a.indTargetY = cy
-      a.indX = { x: cx, v: 0 }
-      a.indY = { x: cy, v: 0 }
-      a.trailX = { x: cx, v: 0 }
-      a.trailY = { x: cy, v: 0 }
-      paintIndicator()
-    })
-    ro.observe(tbody)
-    return () => ro.disconnect()
-  }, [selected, paintIndicator])
 
   return (
     <>
@@ -593,16 +1013,15 @@ function CalendarGridBody({
           return (
             <CalendarDay
               value={cell.date}
-              data-glass-item=""
               data-glass-cal-day={cell.date}
               className={(state) =>
-                `relative flex h-[44px] cursor-pointer flex-col items-center justify-center rounded-full text-[13px] font-medium tabular-nums select-none outline-none transition-opacity duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] motion-reduce:transition-none ${
+                `group/day relative flex h-[44px] cursor-pointer flex-col items-center justify-center rounded-full text-[13px] font-medium tabular-nums select-none outline-none transition-[opacity,color] duration-200 [[data-glass-moving]_&]:transition-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] motion-reduce:transition-none ${
                   rowHidden ? 'pointer-events-none opacity-0' : 'opacity-100'
                 } ${
                   state.disabled
                     ? 'cursor-not-allowed opacity-35'
                     : state.selected
-                      ? 'text-white dark:text-neutral-950'
+                      ? 'font-semibold text-neutral-950 dark:text-white [[data-glass-traveling]_&]:font-medium [[data-glass-traveling]_&]:text-neutral-700 dark:[[data-glass-traveling]_&]:text-neutral-200'
                       : state.outside
                         ? 'text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-300'
                         : 'text-neutral-900 hover:text-neutral-950 dark:text-neutral-100 dark:hover:text-white'
@@ -611,28 +1030,33 @@ function CalendarGridBody({
             >
               {(state) => (
                 <>
-                  {/* Subtle hover halo & today ring (no selection fill: the liquid droplet draws it) */}
-                  <span
-                    aria-hidden
-                    className={`pointer-events-none absolute size-9 rounded-full transition-colors duration-150 ${
-                      state.selected
-                        ? ''
-                        : state.today
-                          ? 'ring-1 ring-neutral-900/25 dark:ring-white/30'
-                          : 'hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
-                    }`}
-                  />
-                  <span className="relative z-10 leading-none">{state.label}</span>
+                  {/* Resting frosted glass highlight pill (hides while WebGL2 GlassLens is travelling/held) */}
+                  {state.selected && (
+                    <span
+                      aria-hidden
+                      data-glass-highlight=""
+                      className="pointer-events-none absolute size-[38px] rounded-full bg-white/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-black/10 [[data-glass-moving]_&]:opacity-0 dark:bg-neutral-600/60 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(0,0,0,0.3)] dark:ring-white/25"
+                    />
+                  )}
+                  {/* Frosted glass hover pill + subtle today ring */}
+                  {!state.selected && (
+                    <span
+                      aria-hidden
+                      data-glass-cal-hover=""
+                      className={`pointer-events-none absolute size-[38px] rounded-full transition-[background-color,box-shadow,transform] duration-150 group-hover/day:bg-white/55 group-hover/day:shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_2px_6px_rgba(0,0,0,0.06)] group-hover/day:ring-1 group-hover/day:ring-inset group-hover/day:ring-black/10 group-active/day:scale-95 dark:group-hover/day:bg-white/[0.12] dark:group-hover/day:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(0,0,0,0.22)] dark:group-hover/day:ring-white/25 ${
+                        state.today ? 'ring-1 ring-neutral-900/25 dark:ring-white/30' : ''
+                      }`}
+                    />
+                  )}
+                  <span className="relative z-20 leading-none">{state.label}</span>
                   {dots.length > 0 && (
-                    <span aria-hidden className="relative z-10 mt-1 flex items-center gap-[3px]">
+                    <span aria-hidden className="relative z-20 mt-1 flex items-center gap-[3px]">
                       {dots.map((color, i) => (
                         <span
                           key={i}
+                          data-glass-cal-dot=""
                           className="size-[4px] rounded-full"
-                          style={{
-                            backgroundColor: color,
-                            boxShadow: state.selected ? '0 0 0 0.75px rgba(255,255,255,0.45)' : undefined,
-                          }}
+                          style={{ backgroundColor: color }}
                         />
                       ))}
                     </span>
@@ -685,16 +1109,11 @@ export function GlassCalendar({
   ...rest
 }: GlassCalendarProps) {
   const hostRef = useRef<HTMLDivElement>(null)
-  const dropletClipRef = useRef<HTMLDivElement>(null)
-  const dropletMoverRef = useRef<HTMLDivElement>(null)
-  const leadRef = useRef<HTMLSpanElement>(null)
-  const trailRef = useRef<HTMLSpanElement>(null)
   const [internalController] = useState(createCalendarController)
   const ctrl = externalController ?? internalController
 
   const quick = useGlassTempo(tempo) === 'quick'
 
-  // Page language for default ARIA labels (SSR-safe)
   const pageLang = useSyncExternalStore(
     onPageLang,
     () => document.documentElement.lang || '',
@@ -703,7 +1122,6 @@ export function GlassCalendar({
   const effectiveLang = (locale ?? pageLang).toLowerCase()
   const copy = effectiveLang.startsWith('tr') ? COPY.tr : COPY.en
 
-  // Controlled / uncontrolled view state
   const [uncontrolledView, setUncontrolledView] = useState<GlassCalendarView>(defaultView)
   const view = controlledView ?? uncontrolledView
   const toggleView = () => {
@@ -713,12 +1131,11 @@ export function GlassCalendar({
     onViewChange?.(next)
   }
 
-  // Track selected value and active anchor date (for week strip row & stepping)
   const [uncontrolledValue, setUncontrolledValue] = useState<string | null>(defaultValue ?? null)
   const selected = value !== undefined ? value : uncontrolledValue
   const [anchorDate, setAnchorDate] = useState<string | null>(selected ?? today ?? null)
+  const [visibleMonth, setVisibleMonth] = useState<string>(month ?? defaultMonth ?? (selected ? monthOf(selected) : ''))
 
-  // Keep anchor synced when controlled value changes externally
   useEffect(() => {
     if (value) setAnchorDate(value)
   }, [value])
@@ -810,7 +1227,10 @@ export function GlassCalendar({
         }}
         month={month}
         defaultMonth={defaultMonth}
-        onMonthChange={onMonthChange}
+        onMonthChange={(next, details) => {
+          setVisibleMonth(next)
+          onMonthChange?.(next, details)
+        }}
         min={min}
         max={max}
         unavailable={unavailable}
@@ -837,7 +1257,7 @@ export function GlassCalendar({
               disabled={disabled}
               aria-expanded={view === 'month'}
               aria-label={view === 'month' ? copy.collapse : copy.expand}
-              className="group inline-flex cursor-pointer items-center gap-1.5 rounded-full py-1 ps-2 pe-2.5 text-[15px] font-semibold tracking-[-0.015em] text-neutral-900 transition-colors duration-150 hover:bg-black/[0.05] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-white dark:hover:bg-white/[0.08]"
+              className="group inline-flex cursor-pointer items-center gap-1.5 rounded-full py-1 ps-2 pe-2.5 text-[15px] font-semibold tracking-[-0.015em] text-neutral-900 transition-[background-color,box-shadow,transform] duration-150 hover:bg-black/[0.05] hover:ring-1 hover:ring-inset hover:ring-black/8 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-white dark:hover:bg-white/[0.1] dark:hover:ring-white/18"
             >
               <CalendarHeading className="text-[15px] leading-none font-semibold tracking-[-0.015em]" />
               <span className="text-neutral-500 transition-colors group-hover:text-neutral-900 dark:text-neutral-400 dark:group-hover:text-white">
@@ -883,31 +1303,9 @@ export function GlassCalendar({
           </div>
         </div>
 
-        {/* Grid + liquid selection indicator layer */}
-        <div className="relative">
-          {/* Clipped overlay for the liquid droplets, aligned with tbody (below the 32px weekday header) */}
-          <div
-            ref={dropletClipRef}
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-8 z-0 overflow-hidden"
-            style={{ height: `${CALENDAR.row}px` }}
-          >
-            <div ref={dropletMoverRef} className="relative will-change-transform">
-              {/* Trailing liquid droplet (merges into lead droplet on arrival) */}
-              <span
-                ref={trailRef}
-                className="pointer-events-none absolute top-0 left-0 rounded-full bg-neutral-900/70 will-change-transform dark:bg-white/70"
-                style={{ opacity: 0 }}
-              />
-              {/* Lead liquid selection droplet */}
-              <span
-                ref={leadRef}
-                className="pointer-events-none absolute top-0 left-0 rounded-full bg-neutral-900 shadow-[0_2px_8px_rgba(0,0,0,0.18)] ring-1 ring-inset ring-white/15 will-change-transform dark:bg-white dark:shadow-[0_2px_10px_rgba(0,0,0,0.35)] dark:ring-black/10"
-                style={{ opacity: 0 }}
-              />
-            </div>
-          </div>
-
+        {/* Grid + 2D WebGL2 magnifying glass lens (GlassTabs-style selection travel & drag) */}
+        <div className="relative isolate">
+          <CalendarLens value={selected} month={month ?? visibleMonth} view={view} disabled={disabled} />
           <CalendarGrid className="relative z-10 block w-full border-collapse">
             {(gridState) => (
               <CalendarGridBody
@@ -918,10 +1316,6 @@ export function GlassCalendar({
                 indicators={indicators}
                 quick={quick}
                 hostRef={hostRef}
-                dropletClipRef={dropletClipRef}
-                dropletMoverRef={dropletMoverRef}
-                leadRef={leadRef}
-                trailRef={trailRef}
                 onWeekStepReady={handleWeekStepReady}
               />
             )}

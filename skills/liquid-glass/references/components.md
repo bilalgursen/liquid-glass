@@ -4780,7 +4780,7 @@ import { GlassCalendar } from '@/components/liquid-glass/glass-calendar'
 />
 ```
 
-By default `GlassCalendar` opens as a compact 7-day week strip anchored to the selected date (or today). Pressing the month heading smoothly expands the glass card into the full month grid on the engine's own frame (`engine.drive`), keeping the WebGL2 refraction in lockstep with the DOM without re-snapshotting the page mid-animation. Selecting another day sends the liquid droplet across the grid, stretching along its direction of travel while a softer trailing droplet merges into it on arrival.
+By default `GlassCalendar` opens as a compact 7-day week strip anchored to the selected date (or today). Pressing the month heading smoothly expands the glass card into the full month grid on the engine's own frame (`engine.drive`), keeping the WebGL2 refraction in lockstep with the DOM without re-snapshotting the page mid-animation. Selecting another day — or pressing and dragging across dates — opens a clear WebGL2 magnifying lens (like `GlassTabs`) that glides horizontally or diagonally across rows, refracting and magnifying the day numbers and status dots underneath before settling into a frosted glass highlight pill.
 
 ## Controlled view & unavailable dates
 
