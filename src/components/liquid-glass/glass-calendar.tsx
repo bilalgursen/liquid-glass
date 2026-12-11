@@ -32,11 +32,13 @@ import {
   CalendarDay,
   CalendarGrid,
   CalendarHeading,
+  CalendarMonthSelect,
   CalendarNext,
   CalendarPrevious,
   CalendarWeekday,
   CalendarWeekdays,
   CalendarWeeks,
+  CalendarYearSelect,
   createCalendarController,
   type CalendarController,
   type CalendarGridCell,
@@ -217,6 +219,8 @@ const COPY = {
     nextMonth: 'Next month',
     previousWeek: 'Previous week',
     nextWeek: 'Next week',
+    selectMonth: 'Select month',
+    selectYear: 'Select year',
     expand: 'Expand to month view',
     collapse: 'Collapse to week view',
   },
@@ -225,6 +229,8 @@ const COPY = {
     nextMonth: 'Sonraki ay',
     previousWeek: 'Önceki hafta',
     nextWeek: 'Sonraki hafta',
+    selectMonth: 'Ay seç',
+    selectYear: 'Yıl seç',
     expand: 'Ay görünümüne genişlet',
     collapse: 'Hafta görünümüne daralt',
   },
@@ -859,6 +865,9 @@ const ChevronDown = ({ flipped }: { flipped: boolean }) => (
 const NAV_BTN =
   'inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-600 transition-[background-color,color,transform,box-shadow] duration-150 hover:bg-black/[0.06] hover:text-neutral-950 hover:ring-1 hover:ring-inset hover:ring-black/10 active:scale-95 disabled:pointer-events-none disabled:opacity-30 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-neutral-300 dark:hover:bg-white/[0.12] dark:hover:text-white dark:hover:ring-white/20'
 
+const HEADER_SELECT =
+  'cursor-pointer appearance-none rounded-full bg-transparent px-2 py-1 text-[15px] leading-none font-semibold tracking-[-0.015em] text-neutral-900 transition-[background-color,box-shadow] duration-150 hover:bg-black/[0.05] hover:ring-1 hover:ring-inset hover:ring-black/8 disabled:pointer-events-none disabled:opacity-40 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-white dark:hover:bg-white/[0.1] dark:hover:ring-white/18 [&_option]:bg-white [&_option]:text-neutral-900 dark:[&_option]:bg-neutral-900 dark:[&_option]:text-white'
+
 type GridInnerProps = {
   gridState: CalendarGridState
   view: GlassCalendarView
@@ -1208,6 +1217,9 @@ export function GlassCalendar({
         defaultMonth={defaultMonth}
         onMonthChange={(next, details) => {
           setVisibleMonth(next)
+          if (details.reason === 'select-change' || (anchorDate && monthOf(anchorDate) !== next)) {
+            setAnchorDate(clampIsoDate(`${next}-01`, min, max))
+          }
           onMonthChange?.(next, details)
         }}
         min={min}
@@ -1227,27 +1239,27 @@ export function GlassCalendar({
         controller={ctrl}
         className="relative z-10 flex flex-col gap-2"
       >
-        {/* Header: Month/Year heading + Prev/Next + Expand/Collapse toggle */}
-        <div className="flex items-center justify-between gap-2 px-1">
-          {expandable ? (
-            <button
-              type="button"
-              onClick={toggleView}
-              disabled={disabled}
-              aria-expanded={view === 'month'}
-              aria-label={view === 'month' ? copy.collapse : copy.expand}
-              className="group inline-flex cursor-pointer items-center gap-1.5 rounded-full py-1 ps-2 pe-2.5 text-[15px] font-semibold tracking-[-0.015em] text-neutral-900 transition-[background-color,box-shadow,transform] duration-150 hover:bg-black/[0.05] hover:ring-1 hover:ring-inset hover:ring-black/8 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-white dark:hover:bg-white/[0.1] dark:hover:ring-white/18"
-            >
-              <CalendarHeading className="text-[15px] leading-none font-semibold tracking-[-0.015em]" />
-              <span className="text-neutral-500 transition-colors group-hover:text-neutral-900 dark:text-neutral-400 dark:group-hover:text-white">
+        {/* Header: Month & Year selectors + Expand/Collapse toggle + Prev/Next */}
+        <div className="flex items-center justify-between gap-1 px-0.5">
+          <CalendarHeading className="sr-only" />
+          <div className="flex min-w-0 items-center gap-0.5">
+            <CalendarMonthSelect aria-label={copy.selectMonth} className={HEADER_SELECT} />
+            <CalendarYearSelect aria-label={copy.selectYear} className={`${HEADER_SELECT} tabular-nums`} />
+            {expandable && (
+              <button
+                type="button"
+                onClick={toggleView}
+                disabled={disabled}
+                aria-expanded={view === 'month'}
+                aria-label={view === 'month' ? copy.collapse : copy.expand}
+                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-500 transition-[background-color,color,transform,box-shadow] duration-150 hover:bg-black/[0.05] hover:text-neutral-900 hover:ring-1 hover:ring-inset hover:ring-black/8 active:scale-95 disabled:pointer-events-none disabled:opacity-40 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-neutral-400 dark:hover:bg-white/[0.1] dark:hover:text-white dark:hover:ring-white/18"
+              >
                 <ChevronDown flipped={view === 'month'} />
-              </span>
-            </button>
-          ) : (
-            <CalendarHeading className="px-2 py-1 text-[15px] leading-none font-semibold tracking-[-0.015em] text-neutral-900 dark:text-white" />
-          )}
+              </button>
+            )}
+          </div>
 
-          <div className="flex items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-0.5">
             {view === 'week' ? (
               <>
                 <button
