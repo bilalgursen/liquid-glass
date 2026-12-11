@@ -634,12 +634,11 @@ function CalendarLens({
       track = surface
       const c = engine.resolveColor(getComputedStyle(hl).backgroundColor)
       color = [lerp(s[0], c[0], c[3]), lerp(s[1], c[1], c[3]), lerp(s[2], c[2], c[3])]
-      if (!active) selectedColor = getComputedStyle(el).color
+      selectedColor = getComputedStyle(el).color
       return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, w: b.width, h: b.height }
     }
 
     const sync = (slide: boolean) => {
-      const keepColor = selectedColor
       const old = target
       const next = measure()
       const same =
@@ -659,7 +658,6 @@ function CalendarLens({
         if (active && !pressed) stop()
         return
       }
-      selectedColor = keepColor
       start()
       target = next
       view.dirty = true
@@ -710,6 +708,9 @@ function CalendarLens({
       if (e.button !== 0 || finger !== -1 || reduced.matches || !target || !view.visible) return
       const cell = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-glass-cal-day]') : null
       if (!cell || cell.hasAttribute('data-disabled')) return
+      // Re-sample live theme colours before lifting the lens (handles light <-> dark theme switches).
+      const fresh = measure()
+      if (fresh) target = fresh
       pressed = true
       finger = e.pointerId
       moved = false
