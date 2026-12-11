@@ -264,10 +264,10 @@ function monthOf(iso: string): `${number}-${number}` {
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
-function parseIsoMonth(isoMonth: string): { year: number; month: number } {
+function parseIsoMonth(isoMonth: string): { year: number; month: number } | null {
   const [y, m] = isoMonth.split('-').map(Number)
   if (y && m) return { year: y, month: m }
-  return { year: 2026, month: 1 }
+  return null
 }
 
 /** Today's ISO date (`YYYY-MM-DD`) in `timeZone` (or the browser's local time zone). Client-only. */
@@ -1200,10 +1200,13 @@ export function GlassCalendar({
   }, [])
 
   const activeMonthStr = month ?? visibleMonth
-  const { year: activeYear, month: activeMonthNum } = parseIsoMonth(activeMonthStr)
+  const parsedMonth = parseIsoMonth(activeMonthStr)
+  const activeYear = parsedMonth?.year ?? null
+  const activeMonthNum = parsedMonth?.month ?? null
   const resolvedLocale = locale ?? (pageLang || 'en-US')
 
   const monthOptions = useMemo(() => {
+    if (activeYear === null) return []
     const fmt = new Intl.DateTimeFormat(resolvedLocale, { month: monthFormat, timeZone: 'UTC' })
     const minYm = min ? monthOf(min) : null
     const maxYm = max ? monthOf(max) : null
@@ -1221,6 +1224,7 @@ export function GlassCalendar({
   }, [resolvedLocale, monthFormat, activeYear, min, max])
 
   const yearOptions = useMemo(() => {
+    if (activeYear === null) return []
     const minY = min ? Number(min.slice(0, 4)) : activeYear - 10
     const maxY = max ? Number(max.slice(0, 4)) : activeYear + 10
     const start = Math.min(minY, activeYear)
@@ -1228,7 +1232,7 @@ export function GlassCalendar({
     return Array.from({ length: end - start + 1 }, (_, i) => start + i)
   }, [activeYear, min, max])
 
-  const activeMonthLabel = monthOptions[activeMonthNum - 1]?.label ?? ''
+  const activeMonthLabel = activeMonthNum !== null ? (monthOptions[activeMonthNum - 1]?.label ?? '') : ''
 
   const selectMonthYear = (nextYear: number, nextMonth: number) => {
     if (disabled) return
@@ -1361,11 +1365,11 @@ export function GlassCalendar({
           <div className="flex min-w-0 items-center gap-1">
             <GlassDropdownMenu tempo={tempo} onOpenChange={(open) => scrollActiveIntoView(open, 'month')}>
               <GlassDropdownMenuTrigger
-                disabled={disabled}
+                disabled={disabled || activeYear === null}
                 aria-label={copy.selectMonth}
                 className={`${HEADER_TRIGGER} max-w-[116px] [&_span]:truncate`}
               >
-                <GlassSwap>{activeMonthLabel}</GlassSwap>
+                {parsedMonth ? <GlassSwap>{activeMonthLabel}</GlassSwap> : '\u00A0'}
               </GlassDropdownMenuTrigger>
               <GlassDropdownMenuContent align="start" data-glass-cal-menu="month" onScrollCapture={onMenuScroll} className={HEADER_MENU}>
                 {monthOptions.map((opt) => (
@@ -1374,7 +1378,7 @@ export function GlassCalendar({
                     disabled={opt.disabled}
                     data-active={opt.value === activeMonthNum ? '' : undefined}
                     aria-current={opt.value === activeMonthNum ? 'true' : undefined}
-                    onSelect={() => selectMonthYear(activeYear, opt.value)}
+                    onSelect={() => activeYear !== null && selectMonthYear(activeYear, opt.value)}
                     className={HEADER_ITEM}
                   >
                     <span>{opt.label}</span>
@@ -1386,11 +1390,11 @@ export function GlassCalendar({
 
             <GlassDropdownMenu tempo={tempo} onOpenChange={(open) => scrollActiveIntoView(open, 'year')}>
               <GlassDropdownMenuTrigger
-                disabled={disabled}
+                disabled={disabled || activeYear === null}
                 aria-label={copy.selectYear}
                 className={`${HEADER_TRIGGER} tabular-nums`}
               >
-                <GlassSwap>{String(activeYear)}</GlassSwap>
+                {parsedMonth ? <GlassSwap>{String(parsedMonth.year)}</GlassSwap> : '\u00A0'}
               </GlassDropdownMenuTrigger>
               <GlassDropdownMenuContent align="start" data-glass-cal-menu="year" onScrollCapture={onMenuScroll} className={`${HEADER_MENU} min-w-28`}>
                 {yearOptions.map((y) => (
@@ -1398,7 +1402,7 @@ export function GlassCalendar({
                     key={y}
                     data-active={y === activeYear ? '' : undefined}
                     aria-current={y === activeYear ? 'true' : undefined}
-                    onSelect={() => selectMonthYear(y, activeMonthNum)}
+                    onSelect={() => activeMonthNum !== null && selectMonthYear(y, activeMonthNum)}
                     className={`${HEADER_ITEM} tabular-nums`}
                   >
                     <span>{y}</span>
