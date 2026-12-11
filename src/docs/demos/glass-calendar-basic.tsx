@@ -50,7 +50,7 @@ export default function Demo() {
   const [date, setDate] = useState<string | null>('2026-12-10')
 
   return (
-    <div className="relative flex min-h-[26rem] w-full max-w-xl flex-col items-center justify-center gap-4 overflow-hidden px-4 py-8">
+    <div className="relative isolate flex min-h-[26rem] w-full max-w-xl flex-col items-center justify-center gap-4 overflow-hidden px-4 py-8">
       <div aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(15,40px)]">
         {Array.from({ length: COLS * ROWS }, (_, i) => (
           <span key={i} className="relative size-10" style={{ opacity: fade(i % COLS, Math.floor(i / COLS)) }}>
