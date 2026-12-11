@@ -32,13 +32,11 @@ import {
   CalendarDay,
   CalendarGrid,
   CalendarHeading,
-  CalendarMonthSelect,
   CalendarNext,
   CalendarPrevious,
   CalendarWeekday,
   CalendarWeekdays,
   CalendarWeeks,
-  CalendarYearSelect,
   createCalendarController,
   type CalendarController,
   type CalendarGridCell,
@@ -70,6 +68,7 @@ import {
   type Rgb,
   type Spring,
 } from './engine'
+import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuTrigger } from './glass-dropdown-menu'
 import { GlassLayer, GlassStyles, useGlassTempo, type GlassMaterial, type GlassOptics } from './glass-layer'
 
 export { createCalendarController }
@@ -262,6 +261,20 @@ function clampIsoDate(iso: string, min?: string, max?: string): string {
 function monthOf(iso: string): `${number}-${number}` {
   return iso.slice(0, 7) as `${number}-${number}`
 }
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+function parseIsoMonth(isoMonth: string): { year: number; month: number } {
+  const [y, m] = isoMonth.split('-').map(Number)
+  if (y && m) return { year: y, month: m }
+  return { year: 2026, month: 1 }
+}
+
+const CheckIcon = () => (
+  <svg aria-hidden width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3.5 8.5L6.5 11.5L12.5 4.5" />
+  </svg>
+)
 
 const onPageLang = (change: () => void) => {
   const watch = new MutationObserver(change)
@@ -865,8 +878,9 @@ const ChevronDown = ({ flipped }: { flipped: boolean }) => (
 const NAV_BTN =
   'inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-600 transition-[background-color,color,transform,box-shadow] duration-150 hover:bg-black/[0.06] hover:text-neutral-950 hover:ring-1 hover:ring-inset hover:ring-black/10 active:scale-95 disabled:pointer-events-none disabled:opacity-30 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-neutral-300 dark:hover:bg-white/[0.12] dark:hover:text-white dark:hover:ring-white/20'
 
-const HEADER_SELECT =
-  'cursor-pointer appearance-none rounded-full bg-transparent px-2 py-1 text-[15px] leading-none font-semibold tracking-[-0.015em] text-neutral-900 transition-[background-color,box-shadow] duration-150 hover:bg-black/[0.05] hover:ring-1 hover:ring-inset hover:ring-black/8 disabled:pointer-events-none disabled:opacity-40 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-white dark:hover:bg-white/[0.1] dark:hover:ring-white/18 [&_option]:bg-white [&_option]:text-neutral-900 dark:[&_option]:bg-neutral-900 dark:[&_option]:text-white'
+const HEADER_TRIGGER = 'h-8 px-3 text-[13px] font-semibold tracking-[-0.015em]'
+const HEADER_MENU = 'min-w-36 p-1 text-[13px] [&_[data-glass-list]]:max-h-56 [&_[data-glass-list]]:overflow-y-auto'
+const HEADER_ITEM = 'h-8 justify-between rounded-xl px-3 text-[13px]'
 
 type GridInnerProps = {
   gridState: CalendarGridState
@@ -1122,7 +1136,50 @@ export function GlassCalendar({
   const [uncontrolledValue, setUncontrolledValue] = useState<string | null>(defaultValue ?? null)
   const selected = value !== undefined ? value : uncontrolledValue
   const [anchorDate, setAnchorDate] = useState<string | null>(selected ?? today ?? null)
-  const [visibleMonth, setVisibleMonth] = useState<string>(month ?? defaultMonth ?? (selected ? monthOf(selected) : ''))
+  const [visibleMonth, setVisibleMonth] = useState<string>(
+    month ?? defaultMonth ?? (selected ? monthOf(selected) : today ? monthOf(today) : '2026-01'),
+  )
+
+  const activeMonthStr = month ?? visibleMonth
+  const { year: activeYear, month: activeMonthNum } = parseIsoMonth(activeMonthStr)
+  const resolvedLocale = locale ?? (pageLang || 'en-US')
+
+  const monthOptions = useMemo(() => {
+    const fmt = new Intl.DateTimeFormat(resolvedLocale, { month: monthFormat, timeZone: 'UTC' })
+    const minYm = min ? monthOf(min) : null
+    const maxYm = max ? monthOf(max) : null
+    return Array.from({ length: 12 }, (_, i) => {
+      const m = i + 1
+      const ym = `${String(activeYear).padStart(4, '0')}-${pad2(m)}` as `${number}-${number}`
+      const isDisabled = Boolean((minYm && ym < minYm) || (maxYm && ym > maxYm))
+      return {
+        value: m,
+        ym,
+        label: fmt.format(new Date(Date.UTC(activeYear, i, 1))),
+        disabled: isDisabled,
+      }
+    })
+  }, [resolvedLocale, monthFormat, activeYear, min, max])
+
+  const yearOptions = useMemo(() => {
+    const minY = min ? Number(min.slice(0, 4)) : activeYear - 10
+    const maxY = max ? Number(max.slice(0, 4)) : activeYear + 10
+    const start = Math.min(minY, activeYear)
+    const end = Math.max(maxY, activeYear)
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i)
+  }, [activeYear, min, max])
+
+  const activeMonthLabel = monthOptions[activeMonthNum - 1]?.label ?? ''
+
+  const selectMonthYear = (nextYear: number, nextMonth: number) => {
+    if (disabled) return
+    let ym = `${String(nextYear).padStart(4, '0')}-${pad2(nextMonth)}` as `${number}-${number}`
+    if (min && ym < monthOf(min)) ym = monthOf(min)
+    if (max && ym > monthOf(max)) ym = monthOf(max)
+    setVisibleMonth(ym)
+    ctrl.setMonth(ym)
+    setAnchorDate(clampIsoDate(`${ym}-01`, min, max))
+  }
 
   useEffect(() => {
     if (value) setAnchorDate(value)
@@ -1239,12 +1296,55 @@ export function GlassCalendar({
         controller={ctrl}
         className="relative z-10 flex flex-col gap-2"
       >
-        {/* Header: Month & Year selectors + Expand/Collapse toggle + Prev/Next */}
+        {/* Header: GlassDropdownMenu Month & Year selectors + Expand/Collapse toggle + Prev/Next */}
         <div className="flex items-center justify-between gap-1 px-0.5">
           <CalendarHeading className="sr-only" />
-          <div className="flex min-w-0 items-center gap-0.5">
-            <CalendarMonthSelect aria-label={copy.selectMonth} className={HEADER_SELECT} />
-            <CalendarYearSelect aria-label={copy.selectYear} className={`${HEADER_SELECT} tabular-nums`} />
+          <div className="flex min-w-0 items-center gap-1">
+            <GlassDropdownMenu tempo={tempo}>
+              <GlassDropdownMenuTrigger
+                disabled={disabled}
+                aria-label={copy.selectMonth}
+                className={HEADER_TRIGGER}
+              >
+                {activeMonthLabel}
+              </GlassDropdownMenuTrigger>
+              <GlassDropdownMenuContent align="start" className={HEADER_MENU}>
+                {monthOptions.map((opt) => (
+                  <GlassDropdownMenuItem
+                    key={opt.value}
+                    disabled={opt.disabled}
+                    onSelect={() => selectMonthYear(activeYear, opt.value)}
+                    className={HEADER_ITEM}
+                  >
+                    <span>{opt.label}</span>
+                    {opt.value === activeMonthNum && <CheckIcon />}
+                  </GlassDropdownMenuItem>
+                ))}
+              </GlassDropdownMenuContent>
+            </GlassDropdownMenu>
+
+            <GlassDropdownMenu tempo={tempo}>
+              <GlassDropdownMenuTrigger
+                disabled={disabled}
+                aria-label={copy.selectYear}
+                className={`${HEADER_TRIGGER} tabular-nums`}
+              >
+                {activeYear}
+              </GlassDropdownMenuTrigger>
+              <GlassDropdownMenuContent align="start" className={`${HEADER_MENU} min-w-28`}>
+                {yearOptions.map((y) => (
+                  <GlassDropdownMenuItem
+                    key={y}
+                    onSelect={() => selectMonthYear(y, activeMonthNum)}
+                    className={`${HEADER_ITEM} tabular-nums`}
+                  >
+                    <span>{y}</span>
+                    {y === activeYear && <CheckIcon />}
+                  </GlassDropdownMenuItem>
+                ))}
+              </GlassDropdownMenuContent>
+            </GlassDropdownMenu>
+
             {expandable && (
               <button
                 type="button"
