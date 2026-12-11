@@ -183,6 +183,13 @@ const ITEMS: RegistryItem[] = [
     dependencies: ['@ui-sdk/core'],
   },
   {
+    name: 'calendar',
+    title: 'GlassCalendar',
+    description: 'Schedule: an expandable week/month calendar on liquid glass whose selection indicator glides across days (horizontally in week view, diagonally in month view) with optional status dots. Needs @ui-sdk/core and @ui-sdk/react.',
+    entries: [liquid('glass-calendar.tsx')],
+    dependencies: ['@ui-sdk/core'],
+  },
+  {
     name: 'carousel',
     title: 'GlassCarousel',
     description: 'Browse: a row of slides (or a column, `orientation="vertical"`) with the current one in the middle and its neighbours at the sides, smaller and dimmer; dragged, flicked or stepped through with round glass buttons, over a pill of dots whose current one is a bar that fills while it rotates (GlassButton included). Needs @ui-sdk/core and @ui-sdk/react.',
@@ -3119,6 +3126,100 @@ page?.end()`,
     ],
   },
   {
+    slug: 'calendar',
+    group: 'components',
+    title: t('Calendar', 'Calendar'),
+    name: 'GlassCalendar',
+    description: t(
+      'An expandable week and month calendar on frosted liquid glass. Starts as a compact seven-day strip and smoothly unfurls into a full month card on the engine\'s frame, with a spring-driven liquid selection droplet that glides horizontally or diagonally across rows and optional status dots per day.',
+      'Buzlu sıvı cam üzerinde genişleyebilen hafta ve ay takvimi. Kompakt yedi günlük bir şerit olarak başlar ve motorun kendi karesinde tam ay kartına pürüzsüzce açılır; satırlar arasında yatay ya da çapraz süzülen yaylı sıvı seçim damlası ve gün başına isteğe bağlı durum noktalarıyla.',
+    ),
+    verb: t('Schedule', 'Planla'),
+    signature: t('Expand a week strip into a glass month card while the selection droplet glides across days.', 'Hafta şeridini cam bir ay kartına genişlet; seçim damlası günler arasında süzülsün.'),
+    hero: 'glass-calendar-basic',
+    tempo: true,
+    blocks: [
+      {
+        type: 'when',
+        use: [
+          t('Scheduling, habit-tracking, or task views where people glance across a week strip and expand to a month when needed.', 'İnsanların bir hafta şeridine göz atıp gerektiğinde ay görünümüne genişlettiği planlama, alışkanlık takibi veya görev ekranları.'),
+          t('Showing lightweight per-day status dots (completed, in progress, overdue, or custom colours) directly on dates.', 'Günlerin üzerinde hafif durum noktaları (tamamlandı, devam ediyor, gecikti ya da özel renkler) göstermek.'),
+          t('Choosing a date by where it falls in the week or month, with full keyboard arrow navigation and locale-aware weekdays.', 'Bir günü haftada ya da ayda nereye düştüğüne bakarak seçmek; tam klavye ok navigasyonu ve yerel ayara uygun gün adlarıyla.'),
+        ],
+        avoid: [
+          t('Picking a date and time together on touch wheels: use Date Reel (`GlassDateReel`).', 'Dokunmatik makaralarla tarih ve saati birlikte seçmek: Date Reel (`GlassDateReel`) kullan.'),
+          t('A known date far in the past or future (like a birthday): typing into UI SDK\'s Date Input is faster than paging through months.', 'Uzak geçmişte ya da gelecekte bilinen bir tarih (doğum günü gibi): ayları çevirmek yerine UI SDK\'nın Date Input\'una yazmak daha hızlıdır.'),
+        ],
+      },
+      { type: 'install', item: 'calendar' },
+      {
+        type: 'note',
+        text: t(
+          'The behaviour (the ARIA grid, roving tab stop, arrow keys, Page Up and Page Down, locale-aware month and weekday names, min/max bounds, unavailable matchers) comes from UI SDK\'s Calendar, so Calendar needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
+          'Davranış (ARIA ızgarası, gezen sekme durağı, ok tuşları, Page Up ve Page Down, yerel ayara uygun ay ve gün adları, min/max sınırları, seçilemeyen tarih eşleyicileri) UI SDK\'nın Calendar bileşeninden gelir; bu yüzden Calendar `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
+        ),
+      },
+      h('Usage', 'Kullanım'),
+      {
+        type: 'code',
+        title: 'app.tsx',
+        code: `import { GlassCalendar } from '@/components/liquid-glass/glass-calendar'
+
+<GlassCalendar
+  defaultValue="2026-12-10"
+  onValueChange={(date) => console.log(date)}
+  indicators={{
+    '2026-12-10': 'success',
+    '2026-12-11': 'warning',
+    '2026-12-12': 'danger',
+  }}
+/>`,
+      },
+      {
+        type: 'p',
+        text: t(
+          'By default `GlassCalendar` opens as a compact 7-day week strip anchored to the selected date (or today). Pressing the month heading smoothly expands the glass card into the full month grid on the engine\'s own frame (`engine.drive`), keeping the WebGL2 refraction in lockstep with the DOM without re-snapshotting the page mid-animation. Selecting another day sends the liquid droplet across the grid, stretching along its direction of travel while a softer trailing droplet merges into it on arrival.',
+          'Varsayılan olarak `GlassCalendar`, seçili tarihe (veya bugüne) hizalanmış kompakt bir 7 günlük hafta şeridi olarak açılır. Ay başlığına basmak, cam kartı motorun kendi karesinde (`engine.drive`) tam ay ızgarasına pürüzsüzce genişletir; böylece WebGL2 kırılması animasyon sırasında sayfayı yeniden fotoğraflamadan DOM ile birebir uyumlu kalır. Başka bir günü seçmek sıvı damlayı ızgara boyunca hareket yönünde esneyerek kaydırır; daha yumuşak bir iz damlası varışta onunla birleşir.',
+        ),
+      },
+      h('Controlled view & unavailable dates', 'Kontrollü görünüm ve seçilemeyen tarihler'),
+      { type: 'demo', id: 'glass-calendar-month' },
+      {
+        type: 'p',
+        text: t(
+          'Control `view` (`"week"` or `"month"`) alongside `onViewChange` to coordinate with a toolbar or `GlassTabs`, or pass `defaultView="month"` to start expanded. `min`, `max` and `unavailable` accept the same ISO dates and matchers as UI SDK\'s Calendar.',
+          'Bir araç çubuğu ya da `GlassTabs` ile eşzamanlı çalışmak için `view` (`"week"` veya `"month"`) ve `onViewChange` ile kontrol et, ya da genişlemiş başlamak için `defaultView="month"` ver. `min`, `max` ve `unavailable`, UI SDK Calendar ile aynı ISO tarihlerini ve eşleyicileri kabul eder.',
+        ),
+      },
+      h('API reference', 'API referansı'),
+      {
+        type: 'props',
+        rows: [
+          { name: 'value / defaultValue / onValueChange', type: 'string | null', description: t('Selected ISO date (`"2026-12-10"`), controlled or uncontrolled, with UI SDK\'s change details.', 'Seçili ISO tarihi (`"2026-12-10"`), kontrollü ya da kontrolsüz; UI SDK değişiklik ayrıntılarıyla.') },
+          { name: 'view / defaultView / onViewChange', type: "'week' | 'month'", default: "'week'", description: t('Whether the calendar shows a 7-day strip or the full month grid.', 'Takvimin 7 günlük hafta şeridini mi yoksa tam ay ızgarasını mı göstereceği.') },
+          { name: 'expandable', type: 'boolean', default: 'true', description: t('Whether clicking the month heading toggles between week and month views.', 'Ay başlığına tıklamanın hafta ve ay görünümleri arasında geçiş yapıp yapmayacağı.') },
+          { name: 'indicators', type: 'Record<string, GlassCalendarIndicator | readonly GlassCalendarIndicator[]>', description: t('Per-day status dots keyed by ISO date. Accepts `' + "'success' | 'warning' | 'danger' | 'info' | 'neutral'" + '` or any CSS colour string, and up to three dots per day.', 'ISO tarihine göre gün başına durum noktaları. `' + "'success' | 'warning' | 'danger' | 'info' | 'neutral'" + '` ya da herhangi bir CSS rengini ve gün başına en fazla üç noktayı kabul eder.') },
+          { name: 'month / defaultMonth / onMonthChange', type: 'ISOMonth', description: t('Visible month (`"2026-12"`), controlled or uncontrolled.', 'Görünen ay (`"2026-12"`), kontrollü ya da kontrolsüz.') },
+          { name: 'min / max / unavailable', type: 'ISODate / DateMatchers', description: t('Earliest and latest selectable dates, plus UI SDK matchers (e.g. `{ weekday: [0, 6] }`).', 'Seçilebilecek en erken ve en geç tarihler ile UI SDK eşleyicileri (ör. `{ weekday: [0, 6] }`).') },
+          { name: 'locale / weekStartsOn / weekdayFormat / monthFormat', type: 'UI SDK Calendar', description: t('Formatting for headings and weekday headers. Defaults to the page\'s `<html lang>`.', 'Başlıklar ve gün adları için biçimlendirme. Varsayılan, sayfanın `<html lang>` değeri.') },
+          { name: 'deselectable / fixedWeeks / showOutsideDays', type: 'boolean', description: t('Clear on second click, lock to six rows, or toggle neighbouring month days.', 'İkinci tıklamada temizleme, altı satıra sabitleme ya da komşu ay günlerini gösterme.') },
+          { name: 'controller', type: 'CalendarController', description: t('UI SDK\'s `createCalendarController()` for imperative month and value control.', 'Ay ve değeri dışarıdan yönetmek için UI SDK\'nın `createCalendarController()` nesnesi.') },
+          { name: 'tempo / material / tint / blur / live / optics', type: 'Glass options', description: t('Motion tempo (`default` or `quick`) and clear/tinted glass surface tuning.', 'Hareket temposu (`default` veya `quick`) ve şeffaf/renkli cam yüzey ayarları.') },
+        ],
+      },
+      h('Accessibility', 'Erişilebilirlik'),
+      {
+        type: 'list',
+        items: [
+          t('Built on UI SDK\'s Calendar ARIA grid (`role="grid"`, `gridcell`, `aria-selected`, `aria-current="date"`, `aria-disabled`) with a single roving tab stop.', 'UI SDK\'nın Calendar ARIA ızgarası (`role="grid"`, `gridcell`, `aria-selected`, `aria-current="date"`, `aria-disabled`) ve tek bir gezen sekme durağı üzerine kuruludur.'),
+          t('Arrow keys move day by day and week by week (automatically scrolling the active week in week view); Page Up/Down turn months; Home/End jump to the start or end of the week; Enter or Space selects.', 'Ok tuşları gün gün ve hafta hafta gezer (hafta görünümünde etkin haftayı otomatik kaydırır); Page Up/Down ayları çevirir; Home/End haftanın başına ya da sonuna gider; Enter veya Space seçer.'),
+          t('The expand/collapse heading carries `aria-expanded` and bilingual EN/TR accessible labels.', 'Genişlet/daralt başlığı `aria-expanded` ve iki dilli (EN/TR) erişilebilir etiketler taşır.'),
+          t('Under `prefers-reduced-motion: reduce`, both the week ↔ month transition and the selection indicator snap immediately without travel.', '`prefers-reduced-motion: reduce` etkinken hem hafta ↔ ay geçişi hem seçim göstergesi hareket etmeden anında oturur.'),
+        ],
+      },
+    ],
+  },
+  {
     slug: 'carousel',
     group: 'components',
     title: t('Carousel', 'Carousel'),
@@ -3460,6 +3561,21 @@ export type Release = {
 export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed']
 
 const EVERY_RELEASE: Release[] = [
+  {
+    version: '3.5.0',
+    date: '2026-12-11',
+    title: t('Calendar: an expandable week/month grid with a liquid selection indicator.', 'Calendar: sıvı seçim göstergeli, genişleyebilen hafta/ay takvimi.'),
+    changes: [
+      {
+        kind: 'new',
+        page: 'calendar',
+        text: t(
+          'An expandable week/month calendar on liquid glass (`GlassCalendar`) built on UI SDK\'s Calendar: starts as a 7-day week strip, expands smoothly into a month card on the engine\'s frame, glides a spring-driven liquid droplet horizontally or diagonally across days, and supports per-day status dots.',
+          'UI SDK Calendar üzerine kurulu, sıvı cam üzerinde genişleyebilen hafta/ay takvimi (`GlassCalendar`): 7 günlük hafta şeridi olarak başlar, motorun karesinde ay kartına pürüzsüzce genişler, yaylı sıvı damlayı günler arasında yatay veya çapraz kaydırır ve gün başına durum noktalarını destekler.',
+        ),
+      },
+    ],
+  },
   {
     version: '3.4.3',
     date: '2026-12-11',
