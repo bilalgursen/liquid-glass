@@ -879,8 +879,9 @@ const NAV_BTN =
   'inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-600 transition-[background-color,color,transform,box-shadow] duration-150 hover:bg-black/[0.06] hover:text-neutral-950 hover:ring-1 hover:ring-inset hover:ring-black/10 active:scale-95 disabled:pointer-events-none disabled:opacity-30 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] dark:text-neutral-300 dark:hover:bg-white/[0.12] dark:hover:text-white dark:hover:ring-white/20'
 
 const HEADER_TRIGGER = 'h-8 px-3 text-[13px] font-semibold tracking-[-0.015em]'
-const HEADER_MENU = 'min-w-36 p-1 text-[13px] [&_[data-glass-list]]:max-h-56 [&_[data-glass-list]]:overflow-y-auto'
-const HEADER_ITEM = 'h-8 justify-between rounded-xl px-3 text-[13px]'
+const HEADER_MENU =
+  'min-w-36 p-1.5 text-[13px] [&_[data-glass-list]]:max-h-60 [&_[data-glass-list]]:overflow-y-auto [&_[data-glass-list]]:[scrollbar-width:none] [&_[data-glass-list]::-webkit-scrollbar]:hidden'
+const HEADER_ITEM = 'h-[38px] shrink-0 justify-between rounded-full px-3.5 text-[13px]'
 
 type GridInnerProps = {
   gridState: CalendarGridState
