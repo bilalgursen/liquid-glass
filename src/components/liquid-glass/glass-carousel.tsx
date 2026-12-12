@@ -53,7 +53,8 @@
 // in GlassCarouselSlides). UI SDK's spring cannot be set, so the row is left to it and the faces
 // are shown behind it by what is left of the way.
 //
-// At the window's two ends the slides go out of focus and fade away instead of being cut off: a
+// With `fade` on GlassCarouselSlides (off unless you ask, since 3.4.16: the ends are plain, and a
+// slide is cut off where the window ends) the slides go out of focus and fade away at the window's two ends: a
 // progressive blur, after Skiper UI's (Skiper 41, skiper-ui.com, by @gurvinder-singh02), in four
 // layers of `backdrop-filter`, each in its own band and twice as blurred as the one inside it,
 // under a mask that fades the window itself, so it needs no colour of the page behind it. Those
@@ -62,7 +63,7 @@
 // ends (below) from the pictures of the slides: one radius at every point, what the four layers
 // come to there, read in a few points from the pictures' mips (SOFT). It ends where the slide in
 // the middle begins, so that one stays sharp in a narrow carousel. Without WebGL2 the ends of a
-// phone only fade.) `fade={false}` on GlassCarouselSlides cuts the slides off;
+// phone only fade.) `fade` is `true` for the kit's ends;
 // an object in its place says how wide an end is and how blurred at the very edge (`edge`, `blur`).
 //
 // `bend` on GlassCarouselSlides puts thick glass on the two ends as well, under the blur and the
@@ -182,8 +183,8 @@ export type GlassCarouselSlidesProps = {
   /** The row of slides inside it (the gap between two: `gap-4` by default). */
   contentClassName?: string
   /**
-   * The slides go out of focus and fade away at the window's two ends (default true). `false`
-   * cuts them off. An object changes how wide an end is (`edge`, a CSS length: `cqw` is a share
+   * The slides go out of focus and fade away at the window's two ends (default false: a slide
+   * is cut off where the window ends). `true` is the kit's ends; an object changes how wide an end is (`edge`, a CSS length: `cqw` is a share
    * of the carousel's own width) and how blurred a slide is at the very edge (`blur`, px; 0: the
    * ends only fade).
    */
@@ -781,7 +782,7 @@ function createBend(frame: HTMLElement, viewport: HTMLElement, canvases: HTMLCan
   }
 }
 
-export function GlassCarouselSlides({ children, className = '', contentClassName = '', fade = true, bend = false, ...rest }: GlassCarouselSlidesProps) {
+export function GlassCarouselSlides({ children, className = '', contentClassName = '', fade = false, bend = false, ...rest }: GlassCarouselSlidesProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
