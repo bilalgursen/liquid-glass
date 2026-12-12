@@ -19,6 +19,20 @@ export type Block =
   | { type: 'when'; use: L[]; avoid: L[] }
   /** The components as live cards. */
   | { type: 'index' }
+  /** The frameworks the kit is for (`FRAMEWORKS`), each with its mark: here, or coming soon. */
+  | { type: 'frameworks' }
+
+/**
+ * The frameworks the kit is for: the ones UI SDK has a package for (`@ui-sdk/<id>`). The
+ * components are written for the ready ones; the rest are shown as coming soon.
+ */
+export const FRAMEWORKS: { id: string; name: string; ready: boolean }[] = [
+  { id: 'react', name: 'React', ready: true },
+  { id: 'vue', name: 'Vue', ready: false },
+  { id: 'svelte', name: 'Svelte', ready: false },
+  { id: 'solid', name: 'Solid', ready: false },
+  { id: 'angular', name: 'Angular', ready: false },
+]
 
 export type DocGroup = 'start' | 'components'
 
@@ -278,6 +292,15 @@ const EVERY_PAGE: DocPage[] = [
           t('An `@/` import alias pointing at your source folder (the shadcn default).', 'Kaynak klasörünü gösteren bir `@/` içe aktarma takma adı (shadcn varsayılanı).'),
         ],
       },
+      h('Frameworks', 'Framework\'ler'),
+      {
+        type: 'p',
+        text: t(
+          'The kit is written for React today. The glass is drawn by an engine in plain TypeScript that knows no framework, and the behaviour comes from UI SDK, which has a package for each framework below. So the same components are on their way to every one of them.',
+          'Kit bugün React için yazılı. Camı, hiçbir framework\'ü bilmeyen düz TypeScript bir motor çizer; davranış da aşağıdaki her framework için bir paketi olan UI SDK\'dan gelir. Bu yüzden aynı bileşenler hepsine geliyor.',
+        ),
+      },
+      { type: 'frameworks' },
       h('With the CLI', 'CLI ile'),
       {
         type: 'p',
@@ -3460,6 +3483,21 @@ export type Release = {
 export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed']
 
 const EVERY_RELEASE: Release[] = [
+  {
+    version: '3.4.11',
+    date: '2026-12-12',
+    title: t('Vue, Svelte, Solid and Angular are coming.', 'Vue, Svelte, Solid ve Angular geliyor.'),
+    changes: [
+      {
+        kind: 'improved',
+        page: 'installation',
+        text: t(
+          'The Installation page now says which frameworks the kit is for: React today, and Vue, Svelte, Solid and Angular marked as coming soon, each under its own logo; the same list stands at the top of the docs menu and on the landing page. They are the frameworks UI SDK has a package for; the engine that draws the glass is plain TypeScript and stays the same in each.',
+          'Kurulum sayfası artık kitin hangi framework\'ler için olduğunu söylüyor: bugün React; Vue, Svelte, Solid ve Angular ise yakında ibaresiyle, her biri kendi logosunun altında; aynı liste doküman menüsünün başında ve ana sayfada da duruyor. Bunlar UI SDK\'nın paketi olan framework\'ler; camı çizen motor düz TypeScript ve hepsinde aynı kalıyor.',
+        ),
+      },
+    ],
+  },
   {
     version: '3.4.10',
     date: '2026-12-12',
