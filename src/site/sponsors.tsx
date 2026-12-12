@@ -54,7 +54,7 @@ function ThriveOnDevLogo(props: ComponentProps<'svg'>) {
 
 /** Companies, in the order they joined; the tier decides where each one stands. */
 export const SPONSORS: Sponsor[] = [
-  { name: 'ThriveOnDev', url: 'https://thriveondev.com', tier: 'gold', logo: ThriveOnDevLogo },
+  { name: 'ThriveOnDev', url: 'https://thriveondev.com', tier: 'silver', logo: ThriveOnDevLogo },
 ]
 
 /** People who sponsor without a logo: their GitHub user names. */
