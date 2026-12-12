@@ -720,8 +720,9 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
     const long = H - 48 * k
     css = { x: -20 * k, y: (H - long) / 2, w: 40 * k, h: long }
   } else {
-    const long = Math.min(W - 48 * k, 345 * k)
-    css = { x: px - long / 2, y: H - 20 * k, w: long, h: 40 * k }
+    // From the top or the bottom too: the whole of that edge, side to side.
+    const long = W - 48 * k
+    css = { x: (W - long) / 2, y: H - 20 * k, w: long, h: 40 * k }
   }
   const src: Rect = { x: css.x / k, y: css.y / k, w: css.w / k, h: css.h / k }
 
