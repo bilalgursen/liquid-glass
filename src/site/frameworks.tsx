@@ -37,21 +37,22 @@ function Mark({ id, className }: { id: string; className?: string }) {
  * The block on the Installation page, and (`cells`) the landing page's grid: a cell a
  * framework from rail to rail, the lines between them the rails' own colour (the gaps of
  * the grid, over which each cell lays the page's colour). On a phone the first takes a row
- * to itself, so no cell is left empty.
+ * to itself, so no cell is left empty. The block stays one row of five at every width: on a
+ * phone its marks and its words are a step smaller.
  */
 export function Frameworks({ locale, cells }: { locale: Locale; cells?: boolean }) {
   const t = UI[locale].docs
   return (
-    <ul className={cells ? 'grid grid-cols-2 gap-px bg-rail sm:grid-cols-5' : 'grid grid-cols-2 gap-x-6 gap-y-8 pt-2 sm:grid-cols-5'}>
+    <ul className={cells ? 'grid grid-cols-2 gap-px bg-rail sm:grid-cols-5' : 'grid grid-cols-5 gap-x-2 pt-2 sm:gap-x-6'}>
       {FRAMEWORKS.map((f, n) => (
         <li
           key={f.id}
-          className={cn('flex flex-col gap-3', cells ? 'items-center bg-background px-4 py-14 text-center sm:py-20' : 'items-start', cells && n === 0 && 'col-span-2 sm:col-span-1')}
+          className={cn('flex min-w-0 flex-col', cells ? 'items-center gap-3 bg-background px-4 py-14 text-center sm:py-20' : 'items-start gap-2 sm:gap-3', cells && n === 0 && 'col-span-2 sm:col-span-1')}
         >
-          <Mark id={f.id} className={cn(cells ? 'size-10' : 'size-8', f.ready ? 'text-foreground' : 'text-muted-foreground')} />
+          <Mark id={f.id} className={cn(cells ? 'size-10' : 'size-6 sm:size-8', f.ready ? 'text-foreground' : 'text-muted-foreground')} />
           <span className="flex flex-col gap-0.5">
-            <span className="text-body-sm font-medium text-foreground">{f.name}</span>
-            <span className="text-caption text-muted-foreground">{f.ready ? t.available : t.soon}</span>
+            <span className={cn('font-medium text-foreground', cells ? 'text-body-sm' : 'text-caption sm:text-body-sm')}>{f.name}</span>
+            <span className={cn('text-muted-foreground', cells ? 'text-caption' : 'text-micro sm:text-caption')}>{f.ready ? t.available : t.soon}</span>
           </span>
         </li>
       ))}
