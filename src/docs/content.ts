@@ -66,7 +66,7 @@ export const GROUPS: { id: DocGroup; title: L }[] = [
  * the Markdown and the llms files; the docs menu shows its name with "Soon" beside it.
  * Take the slug out to bring it back (and its rows in README.md and skills/liquid-glass/SKILL.md).
  */
-const HELD = new Set<string>([])
+const HELD = new Set<string>(['carousel'])
 
 // ── Registry ────────────────────────────────────────────────────────────────
 // Every item installs into components/liquid-glass/. Files are copied byte-for-byte;
