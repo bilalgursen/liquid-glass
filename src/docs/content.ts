@@ -3496,6 +3496,14 @@ const EVERY_RELEASE: Release[] = [
           'Bir butona bas, basılı tut ve sürükle: çekmenin başladığı karede gölgesi iki yanda birden büyüyor, buton tutulurken ve yerine dönerken de basamak basamak küçülüyordu. Tuval o karede esneme için daha çok yer alıyor, gölge de tuvalin kenarından önce sönüyor; kenarla birlikte o da dışarı kayıyordu. Motor artık hangi yerin yalnızca cam için olduğunu biliyor (lens\'te `room`) ve gölge çekmeden önce bittiği yerde bitiyor. Button, Action Button ve Button Group; çekilmeyen buton pikseline kadar eskisi gibi çiziliyor.',
         ),
       },
+      {
+        kind: 'improved',
+        page: 'installation',
+        text: t(
+          'On a phone the frameworks on the Installation page now stand in one row of five, their marks and their words a step smaller; they used to take three rows, two to a row.',
+          'Telefonda Kurulum sayfasındaki framework\'ler artık beşi tek satırda duruyor, logoları ve yazıları bir boy küçük; eskiden ikişer ikişer üç satır tutuyordu.',
+        ),
+      },
     ],
   },
   {
