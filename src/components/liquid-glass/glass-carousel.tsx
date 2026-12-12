@@ -66,7 +66,8 @@
 // phone only fade.) `fade` is `true` for the kit's ends;
 // an object in its place says how wide an end is and how blurred at the very edge (`edge`, `blur`).
 //
-// `bend` on GlassCarouselSlides puts thick glass on the two ends as well, under the blur and the
+// `bend` on GlassCarouselSlides puts thick glass on the two ends as well (where the pointer is a
+// fine one: on a touch screen, whose scroll the glass cannot keep up with, the ends stay plain), under the blur and the
 // fade (or alone, with `fade={false}`): a slide that passes
 // under it is pushed towards the middle, more along its middle line than at its top and bottom,
 // and its colours part, as through the rim of a lens. The law of that bend (a push and a swell that both fall off
@@ -792,7 +793,18 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
   const tuned = useRef(CAROUSEL.bend)
   tuned.current = typeof bend === 'object' ? { ...CAROUSEL.bend, ...bend } : CAROUSEL.bend
   const redraw = useRef<(() => void) | null>(null)
-  const bent = !!bend
+  // The glass on the ends is drawn where the pointer is a fine one. A touch screen scrolls the row
+  // off the main thread, and the glass, which is drawn from where the slides were last read,
+  // shows them a frame or two behind the slides themselves: there the ends are left plain.
+  const [fine, setFine] = useState(false)
+  useLayoutEffect(() => {
+    const coarse = window.matchMedia('(pointer: coarse)')
+    const read = () => setFine(!coarse.matches)
+    read()
+    coarse.addEventListener('change', read)
+    return () => coarse.removeEventListener('change', read)
+  }, [])
+  const bent = !!bend && fine
   const blurRef = useRef<HTMLDivElement>(null)
   // Whether the page blurs the ends itself (the layers of backdrop-filter, there from `sm` up).
   // Where it does not, the blur is the glass's to draw, from the pictures of the slides.
@@ -1100,7 +1112,8 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
 export function GlassCarouselItem({ children, className = '', ...rest }: GlassCarouselItemProps) {
   const { vertical } = useContext(Shared)
   return (
-    <CarouselItem data-glass-carousel-item="" className={`${vertical ? 'min-h-0' : 'min-w-0'} shrink-0 grow-0 basis-(--glass-carousel-slide) ${className}`} {...rest}>
+    <CarouselItem data-glass-carousel-item="" // (Its size is said twice, as a basis and as a width: WebKit sizes the row, `w-max`, by its slides' widths and not by their bases, and a row narrower than its slides loses the room after the last one, which then cannot come to the middle.)
+      className={`${vertical ? 'h-(--glass-carousel-slide) min-h-0' : 'w-(--glass-carousel-slide) min-w-0'} shrink-0 grow-0 basis-(--glass-carousel-slide) ${className}`} {...rest}>
       {(state) => (
         <div data-glass-carousel-face="" className="size-full">
           {typeof children === 'function' ? children(state) : children}

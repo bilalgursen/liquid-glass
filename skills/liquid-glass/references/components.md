@@ -4675,6 +4675,139 @@ Source: https://liquidglass.onemorethink.dev/docs/date-reel
 > A row of slides you browse by dragging, flicking or stepping through. The current slide sits in the middle and its neighbours wait at the sides, smaller and dimmer; under them a pill of dots whose current one is a bar, and round buttons of glass.
 
 ```tsx
+import { GlassCarousel, GlassCarouselControls, GlassCarouselItem, GlassCarouselSlides } from '@/components/liquid-glass/glass-carousel'
+
+/** Words in the page's language (its `lang`), chosen by CSS so the first paint is already right. */
+const Say = ({ en, tr }: { en: string; tr: string }) => (
+  <>
+    <span className="[&:lang(tr)]:hidden">{en}</span>
+    <span className="hidden [&:lang(tr)]:inline">{tr}</span>
+  </>
+)
+
+// What every slide shows: the same slice of watermelon, in flat colour, drawn with plain boxes
+// and circles. Only what is behind it changes from slide to slide: the wall, the table, the plate.
+const Watermelon = ({ wall, table, plate }: { wall: string; table: string; plate: string }) => (
+  <div className={`relative size-full ${wall}`}>
+    <span className={`absolute inset-x-0 bottom-0 h-[30%] ${table}`} />
+    <span className={`absolute bottom-[19%] left-[14%] h-[10%] w-[72%] rounded-[50%] ${plate}`} />
+    {/* The slice, twice as wide as it is tall: rind, pith, flesh and its seeds. */}
+    <span className="absolute bottom-[24%] left-[11%] aspect-[2/1] w-[78%]">
+      <span className="absolute inset-0 rounded-b-full bg-[#1F6B3F]" />
+      <span className="absolute inset-x-[3%] top-0 bottom-[6%] rounded-b-full bg-[#7DB85A]" />
+      <span className="absolute inset-x-[5.5%] top-0 bottom-[11%] rounded-b-full bg-[#F7F3E3]" />
+      <span className="absolute inset-x-[8%] top-0 bottom-[16%] rounded-b-full bg-[#E0383E]" />
+      <span className="absolute top-[24%] left-[23.7%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
+      <span className="absolute top-[45%] left-[34.2%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
+      <span className="absolute top-[52.5%] left-[48.5%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
+      <span className="absolute top-[45%] left-[62.8%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
+      <span className="absolute top-[24%] left-[73.3%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
+      <span className="absolute top-[17%] left-[37.8%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
+      <span className="absolute top-[25.5%] left-[48.5%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
+      <span className="absolute top-[17%] left-[59.2%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
+    </span>
+  </div>
+)
+
+const BACKDROPS = [
+  { wall: 'bg-[#F6EDDC]', table: 'bg-[#EADCC2]', plate: 'bg-[#FBF7EC]' },
+  { wall: 'bg-[#B5302F]', table: 'bg-[#9E2828]', plate: 'bg-[#CC4A45]' },
+  { wall: 'bg-[#CFE5EE]', table: 'bg-[#B9D5E1]', plate: 'bg-[#E8F3F7]' },
+  { wall: 'bg-[#26262A]', table: 'bg-[#1B1B1D]', plate: 'bg-[#3A3A3F]' },
+  { wall: 'bg-[#F4D58D]', table: 'bg-[#E8C26E]', plate: 'bg-[#FAE6B4]' },
+  { wall: 'bg-[#0F3D26]', table: 'bg-[#0B301E]', plate: 'bg-[#1B5236]' },
+  { wall: 'bg-[#F7CFCB]', table: 'bg-[#EFBAB5]', plate: 'bg-[#FBE3E0]' },
+]
+
+// The same carousel standing up (`orientation="vertical"`): a column of slides you drag, flick or
+// scroll up and down, or step through with the arrow keys. The slide in the middle is whole and
+// its neighbours wait above and below, going out of focus towards the top and the bottom. An
+// empty GlassCarouselControls stands on its two sides, at the middle of its height: at
+// the start a play button over the dots (one under the other, the current one a bar that fills
+// downwards while the carousel turns by itself), at the end up and down. The carousel is as tall
+// as `height` says, and `slideSize` is a slide's height here: on a narrow screen it follows the
+// carousel's width (`cqw`), so the picture in a slide stays a square.
+export default function Demo() {
+  return (
+    // The column runs from the top of the stage to its bottom (`data-bleed="y"`: the site's stages drop their top and bottom padding for it).
+    <div data-bleed="y" className="flex w-full items-center justify-center">
+      <GlassCarousel orientation="vertical" aria-label="Not just a fruit" interval={3000} defaultPage={2} slideSize="min(60cqh, 308px, calc(100cqw - 52px))" className="max-w-[24.5rem]">
+        <GlassCarouselSlides bend>
+          {BACKDROPS.map((backdrop, i) => (
+            <GlassCarouselItem key={i}>
+              <article className="grid size-full grid-rows-[minmax(0,1fr)_auto] gap-3">
+                <div className="overflow-hidden rounded-[20px]">
+                  <Watermelon {...backdrop} />
+                </div>
+                <div className="grid gap-y-px px-1">
+                  <h4 className="truncate text-[13px] leading-[1.1] font-medium text-neutral-900 dark:text-white">
+                    <Say en="Watermelon" tr="Karpuz" />
+                  </h4>
+                  <p className="truncate text-xs leading-[1.4] text-neutral-500 dark:text-neutral-400">
+                    <Say en="Not just a fruit" tr="Sadece bir meyve değil" />
+                  </p>
+                </div>
+              </article>
+            </GlassCarouselItem>
+          ))}
+        </GlassCarouselSlides>
+        <GlassCarouselControls />
+      </GlassCarousel>
+    </div>
+  )
+}
+```
+
+**Use it for**
+
+- A short set of peers (products, case studies, photos) where the neighbours in view hint that there is more.
+- A gallery browsed by drag, flick, trackpad swipe or the arrow keys.
+- Highlights that rotate by themselves, with a pause button in sight (`interval`).
+
+**Not for**
+
+- Things people must see: what is on the fourth slide is seen by few. Show them all, in a grid or a list.
+- Steps that follow each other (a form, an onboarding): a carousel has no order to finish.
+- A long set: every slide stays mounted. Keep it to a handful.
+
+```bash
+npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/carousel.json
+```
+
+> The behaviour (native scrolling and snapping, the drag and its pull past an end, the arrow keys, Home and End, the loop, rotation and what pauses it, the roles and the announcements) comes from UI SDK's Carousel, so Carousel needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
+
+## Usage
+
+```tsx
+import { GlassCarousel, GlassCarouselControls, GlassCarouselItem, GlassCarouselSlides } from '@/components/liquid-glass/glass-carousel'
+
+<GlassCarousel aria-label="Harbour suites" interval={3000}>
+  <GlassCarouselSlides>
+    <GlassCarouselItem><img src="/suite-1.jpg" alt="Sea view suite" className="rounded-[20px]" /></GlassCarouselItem>
+    <GlassCarouselItem><img src="/suite-2.jpg" alt="Garden suite" className="rounded-[20px]" /></GlassCarouselItem>
+    <GlassCarouselItem><img src="/suite-3.jpg" alt="Loft suite" className="rounded-[20px]" /></GlassCarouselItem>
+  </GlassCarouselSlides>
+  <GlassCarouselControls />
+</GlassCarousel>
+```
+
+A slide is as wide as `slideSize` says, `min(72cqw, 308px)` unless you say: `cqw` is a share of the carousel's own width, so it sizes to where you put it and not to the screen. What a slide shows is yours: a picture, a card. The slide in the middle is the only one you can reach into; a tap on a neighbour brings it to the middle. The page is counted from 1 (`page`, `defaultPage`, `onPageChange`), as in UI SDK.
+
+`GlassCarouselControls` with nothing in it is the row under the slides, as wide as the slide in the middle: the dots, then previous and next at its end, and a play button at its start when the carousel has an `interval`. Where they need more room than the slide is wide (many dots under a narrow slide), the row is as wide as they are, the same way out on both sides. The buttons are the kit's own Button, `lg`, as 48 px discs, on a phone too (32 px only under a carousel too narrow for the row to fit in at 48): clear glass unless you colour them (`material="tinted"` and a `bg-*` class). To leave some out or to order them yourself, write its children: `GlassCarouselPlay`, `GlassCarouselIndicators`, `GlassCarouselPrevious`, `GlassCarouselNext`. The first time the controls are seen they come up from below, and where a play button stands right before the dots the two come as one body of glass: the pill's end then draws back, and the button swells where it belongs and pinches off, as a layer buds off Search's field. Previous and next, in the row the kit fills, arrive the same way: one body that the first of them buds off. With reduced motion they only fade in. Like every Button, each of them can be held and dragged: it follows the pointer a little way and swings back.
+
+The look and its numbers are those of Arc UI's Carousel (MIT), read from its source (`CAROUSEL`): a slide one step from the middle is at 0.9 of its size and half as bright, written from where the slides are on the screen, every frame they move, so nothing lags the finger. The dots are those of Chánh Đại's Apple Carousel (MIT), brought to this row's 48 px: a pill of the same glass as the buttons holds them, the current one is a bar three dots wide whose width changes over 400 ms, and while the carousel turns by itself a fill runs along the bar from its start over the slide's time, and waits while the pointer is over the carousel. A carousel that stands still shows the bar full.
+
+At the window's two ends a slide is cut off, unless you ask for more: with `fade` on `GlassCarouselSlides` the slides go out of focus and fade away there. That is a progressive blur after Skiper UI's, in four layers of `backdrop-filter`, each in its own band and twice as blurred as the one inside it (16 px at the very edge), under a mask that fades the window itself, so it works over any page colour. The blur is there from Tailwind's `sm` up: on a phone a backdrop blur over a row that moves stutters, and the ends only fade. An object in place of `true` changes them: `edge` is how wide an end is (a CSS length; `min(20cqw, 240px)` by default, a fifth of the carousel's width and never over 240 px) and `blur` how blurred a slide is at the very edge (px; `0` leaves only the fade).
+
+With `bend` on `GlassCarouselSlides` the ends are thick glass as well, as in the example above (on a touch screen the ends stay plain: the row scrolls there faster than the glass can be drawn): what is under an edge is pushed towards the middle, more along the slides' middle line than at their top and bottom, and its colours part, like through the rim of a lens. The law of that bend (a push and a swell that fall off exponentially from each edge) is that of HorizonX's Glass Edge Slider, read off its running preview; the numbers are the kit's own (`CAROUSEL.bend`). The slides stay DOM: each is pictured once, a small WebGL2 canvas over each end draws the pictures bent in the frame the slides move, and the bend is exactly nothing at the glass's inner end, where it meets the page. The blur and the fade lie over the glass, so the bent slides go out of focus and fade as the plain ones do, and take part of the bend and of the colours with them: a narrower, less blurred end (`fade={{ edge: '3rem', blur: 6 }}`) lets more of the glass show, and `fade={false}` leaves the glass alone. Without WebGL2, and while the browser has taken the glass's context away (it is made and drawn again once the browser hands it back), the ends only blur and fade. A slide is pictured again when it is resized, when its text changes, when the theme does or when a picture inside it arrives; what changes inside it otherwise (a hover state, a video) does not show under the glass.
+
+`orientation="vertical"` stands the carousel up: a column of slides that scrolls up and down, the neighbours above and below, and the ends (`fade`, `bend`) at the top and the bottom. A column has no height of its own, so the carousel is as tall as `height` says (`32rem` unless you say; `100%` fills what you put it in), `slideSize` is a slide's height (`min(60cqh, 308px)`: `cqh` is a share of the carousel's height) and a slide is as wide as the column, so the carousel's own width is what you set (`max-w-*`). `GlassCarouselControls` becomes two columns at the middle of the carousel's height, what is in one as near the next as in the row under a horizontal carousel: play over the dots (one under the other, with a bar that fills downwards) at the slides' start, and up over down at their end (the buttons are 32 px in a carousel under 420 px tall or under 340 px wide, where two columns of 48 px would leave the slides too little room). They arrive as the row does: one body of glass from below, the play button then budding off the pill's top and the up button off the down one's. The glass above casts its shadow on the one below. Write its children and it is one such column, on the side you write it on: before `GlassCarouselSlides` at their start, after them at their end. Up and Down move a slide. On a touch screen a vertical carousel takes the swipe that would scroll the page, so leave room beside it to scroll the page by.
+
+## Examples
+
+### Horizontal
+
+```tsx
 import { GlassCarousel, GlassCarouselControls, GlassCarouselIndicators, GlassCarouselItem, GlassCarouselPlay, GlassCarouselSlides } from '@/components/liquid-glass/glass-carousel'
 
 /** Words in the page's language (its `lang`), chosen by CSS so the first paint is already right. */
@@ -4759,138 +4892,7 @@ export default function Demo() {
 }
 ```
 
-**Use it for**
-
-- A short set of peers (products, case studies, photos) where the neighbours in view hint that there is more.
-- A gallery browsed by drag, flick, trackpad swipe or the arrow keys.
-- Highlights that rotate by themselves, with a pause button in sight (`interval`).
-
-**Not for**
-
-- Things people must see: what is on the fourth slide is seen by few. Show them all, in a grid or a list.
-- Steps that follow each other (a form, an onboarding): a carousel has no order to finish.
-- A long set: every slide stays mounted. Keep it to a handful.
-
-```bash
-npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/carousel.json
-```
-
-> The behaviour (native scrolling and snapping, the drag and its pull past an end, the arrow keys, Home and End, the loop, rotation and what pauses it, the roles and the announcements) comes from UI SDK's Carousel, so Carousel needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.
-
-## Usage
-
-```tsx
-import { GlassCarousel, GlassCarouselControls, GlassCarouselItem, GlassCarouselSlides } from '@/components/liquid-glass/glass-carousel'
-
-<GlassCarousel aria-label="Harbour suites" interval={3000}>
-  <GlassCarouselSlides>
-    <GlassCarouselItem><img src="/suite-1.jpg" alt="Sea view suite" className="rounded-[20px]" /></GlassCarouselItem>
-    <GlassCarouselItem><img src="/suite-2.jpg" alt="Garden suite" className="rounded-[20px]" /></GlassCarouselItem>
-    <GlassCarouselItem><img src="/suite-3.jpg" alt="Loft suite" className="rounded-[20px]" /></GlassCarouselItem>
-  </GlassCarouselSlides>
-  <GlassCarouselControls />
-</GlassCarousel>
-```
-
-A slide is as wide as `slideSize` says, `min(72cqw, 308px)` unless you say: `cqw` is a share of the carousel's own width, so it sizes to where you put it and not to the screen. What a slide shows is yours: a picture, a card. The slide in the middle is the only one you can reach into; a tap on a neighbour brings it to the middle. The page is counted from 1 (`page`, `defaultPage`, `onPageChange`), as in UI SDK.
-
-`GlassCarouselControls` with nothing in it is the row under the slides, as wide as the slide in the middle: the dots, then previous and next at its end, and a play button at its start when the carousel has an `interval`. Where they need more room than the slide is wide (many dots under a narrow slide), the row is as wide as they are, the same way out on both sides. The buttons are the kit's own Button, `lg`, as 48 px discs, on a phone too (32 px only under a carousel too narrow for the row to fit in at 48): clear glass unless you colour them (`material="tinted"` and a `bg-*` class). To leave some out or to order them yourself, write its children: `GlassCarouselPlay`, `GlassCarouselIndicators`, `GlassCarouselPrevious`, `GlassCarouselNext`. The first time the controls are seen they come up from below, and where a play button stands right before the dots the two come as one body of glass: the pill's end then draws back, and the button swells where it belongs and pinches off, as a layer buds off Search's field. Previous and next, in the row the kit fills, arrive the same way: one body that the first of them buds off. With reduced motion they only fade in. Like every Button, each of them can be held and dragged: it follows the pointer a little way and swings back.
-
-The look and its numbers are those of Arc UI's Carousel (MIT), read from its source (`CAROUSEL`): a slide one step from the middle is at 0.9 of its size and half as bright, written from where the slides are on the screen, every frame they move, so nothing lags the finger. The dots are those of Chánh Đại's Apple Carousel (MIT), brought to this row's 48 px: a pill of the same glass as the buttons holds them, the current one is a bar three dots wide whose width changes over 400 ms, and while the carousel turns by itself a fill runs along the bar from its start over the slide's time, and waits while the pointer is over the carousel. A carousel that stands still shows the bar full.
-
-At the window's two ends a slide is cut off, unless you ask for more: with `fade` on `GlassCarouselSlides` the slides go out of focus and fade away there. That is a progressive blur after Skiper UI's, in four layers of `backdrop-filter`, each in its own band and twice as blurred as the one inside it (16 px at the very edge), under a mask that fades the window itself, so it works over any page colour. The blur is there from Tailwind's `sm` up: on a phone a backdrop blur over a row that moves stutters, and the ends only fade. An object in place of `true` changes them: `edge` is how wide an end is (a CSS length; `min(20cqw, 240px)` by default, a fifth of the carousel's width and never over 240 px) and `blur` how blurred a slide is at the very edge (px; `0` leaves only the fade).
-
-With `bend` on `GlassCarouselSlides` the ends are thick glass as well, as in the example above: what is under an edge is pushed towards the middle, more along the slides' middle line than at their top and bottom, and its colours part, like through the rim of a lens. The law of that bend (a push and a swell that fall off exponentially from each edge) is that of HorizonX's Glass Edge Slider, read off its running preview; the numbers are the kit's own (`CAROUSEL.bend`). The slides stay DOM: each is pictured once, a small WebGL2 canvas over each end draws the pictures bent in the frame the slides move, and the bend is exactly nothing at the glass's inner end, where it meets the page. The blur and the fade lie over the glass, so the bent slides go out of focus and fade as the plain ones do, and take part of the bend and of the colours with them: a narrower, less blurred end (`fade={{ edge: '3rem', blur: 6 }}`) lets more of the glass show, and `fade={false}` leaves the glass alone. Without WebGL2, and while the browser has taken the glass's context away (it is made and drawn again once the browser hands it back), the ends only blur and fade. A slide is pictured again when it is resized, when its text changes, when the theme does or when a picture inside it arrives; what changes inside it otherwise (a hover state, a video) does not show under the glass.
-
-## Examples
-
-### Vertical
-
-```tsx
-import { GlassCarousel, GlassCarouselControls, GlassCarouselItem, GlassCarouselSlides } from '@/components/liquid-glass/glass-carousel'
-
-/** Words in the page's language (its `lang`), chosen by CSS so the first paint is already right. */
-const Say = ({ en, tr }: { en: string; tr: string }) => (
-  <>
-    <span className="[&:lang(tr)]:hidden">{en}</span>
-    <span className="hidden [&:lang(tr)]:inline">{tr}</span>
-  </>
-)
-
-// What every slide shows: the same slice of watermelon, in flat colour, drawn with plain boxes
-// and circles. Only what is behind it changes from slide to slide: the wall, the table, the plate.
-const Watermelon = ({ wall, table, plate }: { wall: string; table: string; plate: string }) => (
-  <div className={`relative size-full ${wall}`}>
-    <span className={`absolute inset-x-0 bottom-0 h-[30%] ${table}`} />
-    <span className={`absolute bottom-[19%] left-[14%] h-[10%] w-[72%] rounded-[50%] ${plate}`} />
-    {/* The slice, twice as wide as it is tall: rind, pith, flesh and its seeds. */}
-    <span className="absolute bottom-[24%] left-[11%] aspect-[2/1] w-[78%]">
-      <span className="absolute inset-0 rounded-b-full bg-[#1F6B3F]" />
-      <span className="absolute inset-x-[3%] top-0 bottom-[6%] rounded-b-full bg-[#7DB85A]" />
-      <span className="absolute inset-x-[5.5%] top-0 bottom-[11%] rounded-b-full bg-[#F7F3E3]" />
-      <span className="absolute inset-x-[8%] top-0 bottom-[16%] rounded-b-full bg-[#E0383E]" />
-      <span className="absolute top-[24%] left-[23.7%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
-      <span className="absolute top-[45%] left-[34.2%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
-      <span className="absolute top-[52.5%] left-[48.5%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
-      <span className="absolute top-[45%] left-[62.8%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
-      <span className="absolute top-[24%] left-[73.3%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
-      <span className="absolute top-[17%] left-[37.8%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
-      <span className="absolute top-[25.5%] left-[48.5%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
-      <span className="absolute top-[17%] left-[59.2%] h-[9%] w-[3%] rounded-full bg-[#1B1B1D]" />
-    </span>
-  </div>
-)
-
-const BACKDROPS = [
-  { wall: 'bg-[#F6EDDC]', table: 'bg-[#EADCC2]', plate: 'bg-[#FBF7EC]' },
-  { wall: 'bg-[#B5302F]', table: 'bg-[#9E2828]', plate: 'bg-[#CC4A45]' },
-  { wall: 'bg-[#CFE5EE]', table: 'bg-[#B9D5E1]', plate: 'bg-[#E8F3F7]' },
-  { wall: 'bg-[#26262A]', table: 'bg-[#1B1B1D]', plate: 'bg-[#3A3A3F]' },
-  { wall: 'bg-[#F4D58D]', table: 'bg-[#E8C26E]', plate: 'bg-[#FAE6B4]' },
-  { wall: 'bg-[#0F3D26]', table: 'bg-[#0B301E]', plate: 'bg-[#1B5236]' },
-  { wall: 'bg-[#F7CFCB]', table: 'bg-[#EFBAB5]', plate: 'bg-[#FBE3E0]' },
-]
-
-// The same carousel standing up (`orientation="vertical"`): a column of slides you drag, flick or
-// scroll up and down, or step through with the arrow keys. The slide in the middle is whole and
-// its neighbours wait above and below, going out of focus towards the top and the bottom. An
-// empty GlassCarouselControls stands on its two sides, at the middle of its height: at
-// the start a play button over the dots (one under the other, the current one a bar that fills
-// downwards while the carousel turns by itself), at the end up and down. The carousel is as tall
-// as `height` says, and `slideSize` is a slide's height here: on a narrow screen it follows the
-// carousel's width (`cqw`), so the picture in a slide stays a square.
-export default function Demo() {
-  return (
-    // The column runs from the top of the stage to its bottom (`data-bleed="y"`: the site's stages drop their top and bottom padding for it).
-    <div data-bleed="y" className="flex w-full items-center justify-center">
-      <GlassCarousel orientation="vertical" aria-label="Not just a fruit" interval={3000} defaultPage={2} slideSize="min(60cqh, 308px, calc(100cqw - 52px))" className="max-w-[24.5rem]">
-        <GlassCarouselSlides bend>
-          {BACKDROPS.map((backdrop, i) => (
-            <GlassCarouselItem key={i}>
-              <article className="grid size-full grid-rows-[minmax(0,1fr)_auto] gap-3">
-                <div className="overflow-hidden rounded-[20px]">
-                  <Watermelon {...backdrop} />
-                </div>
-                <div className="grid gap-y-px px-1">
-                  <h4 className="truncate text-[13px] leading-[1.1] font-medium text-neutral-900 dark:text-white">
-                    <Say en="Watermelon" tr="Karpuz" />
-                  </h4>
-                  <p className="truncate text-xs leading-[1.4] text-neutral-500 dark:text-neutral-400">
-                    <Say en="Not just a fruit" tr="Sadece bir meyve değil" />
-                  </p>
-                </div>
-              </article>
-            </GlassCarouselItem>
-          ))}
-        </GlassCarouselSlides>
-        <GlassCarouselControls />
-      </GlassCarousel>
-    </div>
-  )
-}
-```
-
-`orientation="vertical"` stands the carousel up: a column of slides that scrolls up and down, the neighbours above and below, and the ends (`fade`, `bend`) at the top and the bottom. A column has no height of its own, so the carousel is as tall as `height` says (`32rem` unless you say; `100%` fills what you put it in), `slideSize` is a slide's height (`min(60cqh, 308px)`: `cqh` is a share of the carousel's height) and a slide is as wide as the column, so the carousel's own width is what you set (`max-w-*`). `GlassCarouselControls` becomes two columns at the middle of the carousel's height, what is in one as near the next as in the row under a horizontal carousel: play over the dots (one under the other, with a bar that fills downwards) at the slides' start, and up over down at their end (the buttons are 32 px in a carousel under 420 px tall or under 340 px wide, where two columns of 48 px would leave the slides too little room). They arrive as the row does: one body of glass from below, the play button then budding off the pill's top and the up button off the down one's. The glass above casts its shadow on the one below. Write its children and it is one such column, on the side you write it on: before `GlassCarouselSlides` at their start, after them at their end. Up and Down move a slide. On a touch screen a vertical carousel takes the swipe that would scroll the page, so leave room beside it to scroll the page by.
+Without `orientation` the carousel is a row: the slides scroll sideways, the neighbours wait at the two sides, and `GlassCarouselControls` is the row under them. Left and Right move a slide.
 
 ## API reference
 

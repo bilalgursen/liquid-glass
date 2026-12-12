@@ -338,7 +338,7 @@ const EXAMPLES_SHOWN: Record<string, 'all' | string[]> = {
   'slide-to-confirm': 'all',
   tabs: ['glass-tabs-vertical'],
   button: ['glass-button-props'],
-  carousel: ['glass-carousel-vertical'],
+  carousel: ['glass-carousel-basic'],
 }
 
 /** Drops each Examples section (or all of it but the demos its page shows): its heading and everything up to the next one. */
