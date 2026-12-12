@@ -3461,6 +3461,21 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '3.4.9',
+    date: '2026-12-12',
+    title: t('Long Select lists scroll sooner.', 'Uzun Select listeleri daha erken kaydırılabiliyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        page: 'select',
+        text: t(
+          'After the first eight options start to rise, the remaining options rise together with the eighth. Long lists can be scrolled as soon as this short animation ends.',
+          'İlk sekiz seçenek sırayla yükselmeye başlıyor. Kalan seçenekler sekizinciyle birlikte yükseliyor ve bu kısa animasyon bitince uzun listeler kaydırılabiliyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '3.4.8',
     date: '2026-12-11',
     title: t('The value of a Slider rolls on drums.', 'Slider\'ın değeri tambur üzerinde dönüyor.'),
