@@ -30,7 +30,7 @@ const fade = (col: number, row: number) => {
 // Choose where the wave comes from and what it is coloured with, then play it: what you see is
 // what `from` and `colors` give you. The wave bends and blurs the page as it passes and leaves its
 // colour on the edges. A side of the screen sends a front across it; Button (`center`) opens a
-// ring from under the button, and the page leans in towards the same place the wave comes from.
+// ring from under the button. Before it leaves, the wave draws the page a little towards that place.
 // A set fills the four colours, and each of the four can be changed: they are read from the back
 // of the wave to its front (deep, vivid, light, pale). Kit is the kit's own palette
 // (`colors: null`).
