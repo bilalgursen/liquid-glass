@@ -3484,6 +3484,21 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '3.4.12',
+    date: '2026-12-12',
+    title: t('A button\'s shadow no longer jumps as a pull begins.', 'Bir butonun gölgesi çekme başlarken artık sıçramıyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        page: 'button',
+        text: t(
+          'Press a button, hold it and drag away: in the frame the pull began, its shadow grew at both sides at once, and shrank back in steps while the button was held and when it came to rest. The canvas takes more room in that frame, for the stretch, and the shadow fades out before the canvas\'s edge, so it moved out with it. The engine now knows which room is for the glass alone (`room` on a lens), and the shadow ends where it did before the pull. Button, Action Button and Button Group; a button that is not pulled draws what it drew, to the pixel.',
+          'Bir butona bas, basılı tut ve sürükle: çekmenin başladığı karede gölgesi iki yanda birden büyüyor, buton tutulurken ve yerine dönerken de basamak basamak küçülüyordu. Tuval o karede esneme için daha çok yer alıyor, gölge de tuvalin kenarından önce sönüyor; kenarla birlikte o da dışarı kayıyordu. Motor artık hangi yerin yalnızca cam için olduğunu biliyor (lens\'te `room`) ve gölge çekmeden önce bittiği yerde bitiyor. Button, Action Button ve Button Group; çekilmeyen buton pikseline kadar eskisi gibi çiziliyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '3.4.11',
     date: '2026-12-12',
     title: t('Vue, Svelte, Solid and Angular are coming.', 'Vue, Svelte, Solid ve Angular geliyor.'),
