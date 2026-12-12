@@ -16,14 +16,14 @@ const fade = (col: number, row: number) => {
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
-// Press it: the page leans in towards the button while the payment runs and is struck further in
-// when it is done; the button lands its success (the glass swells and turns green, a check draws
-// itself in) and a wave of colour opens from under it over the whole screen, with the next page
-// behind it.
+// Press it: the button runs the payment and lands its success (the glass swells and turns green,
+// a check draws itself in); then a wave of colour gathers on the bottom edge of the screen and
+// crosses it, with the next page behind it.
 // The button is a GlassActionButton with `sweep`: its own action is the work the page waits on (a
 // timer stands in for the request here) and `change` is what turns the page. It runs inside a
 // view transition, so the new page has to be there when it returns: the button flushes the update.
-// `from: 'center'` is a ring out of the button; leave it out for a wave from the top of the screen.
+// `from: 'bottom'` is a wave from the bottom of the screen; `'center'` is a ring out of the button,
+// with the page leaning in towards it first.
 // `colors` makes the wave green, as the button turns: that green is the button's own class, read
 // from its `data-state`. `icon` is the droplet's arrow, pointing up here.
 // The button takes no second press until the turn is over: the sweep sees to that. Where nothing
@@ -55,7 +55,7 @@ export default function Demo() {
         successLabel="Paid"
         onAction={() => new Promise((done) => setTimeout(done, 600))}
         icon={<HugeiconsIcon icon={ArrowUp02Icon} strokeWidth={2} />}
-        sweep={{ from: 'center', colors: GREEN, change: () => setPaid(true) }}
+        sweep={{ from: 'bottom', colors: GREEN, change: () => setPaid(true) }}
       >
         Pay now
       </GlassActionButton>
