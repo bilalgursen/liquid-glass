@@ -274,6 +274,8 @@ export type GlassView = {
 }
 
 export type GlassEngine = {
+  /** Full-page effects can opt out without switching ordinary glass to CSS. */
+  readonly software?: boolean
   add: (view: GlassView) => void
   remove: (view: GlassView) => void
   /** Schedule a frame (call after changing state the springs read). */
@@ -1687,6 +1689,7 @@ function createEngine(): GlassEngine | null {
   const glCanvas = document.createElement('canvas')
   const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
   if (!gl) return null
+  let software: boolean | undefined
   const compile = (type: number, src: string) => {
     const s = gl.createShader(type)
     if (!s) return null
@@ -3556,6 +3559,13 @@ function createEngine(): GlassEngine | null {
       else flash(v, undefined, undefined, how?.on ?? hostOf(v) ?? undefined, undefined, false, how?.brief)
     },
     lit: (v) => (flashes.get(v)?.glow.x ?? 0) > 0.004 || (lights.get(v)?.glow.x ?? 0) > 0.004,
+    get software() {
+      if (software === undefined) {
+        const info = gl.getExtension('WEBGL_debug_renderer_info')
+        software = !!info && /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+      }
+      return software
+    },
     drive: (step) => {
       drivers.add(step)
       if (dead) startCoast()

@@ -94,7 +94,7 @@
 
 import { drawDom } from './dom-snapshot'
 import { clamp, getGlassEngine, surfaceColorOf } from './engine'
-import { GATHER, leanPage, warmLean, type PageLean } from './glass-gather'
+import { GATHER, leanPage, sweepScale, warmLean, type PageLean } from './glass-gather'
 import { COVER_ZONE, defaultStyle, duration, makeParticles, newFront, particleAt, rimLumps, waveFront, type Palette, type Rect, type RGB, type WaveStyle, type WaveType } from './glass-wave-model'
 import { WaveRenderer, type DotBuffer } from './glass-wave-renderer'
 
@@ -548,8 +548,6 @@ let wave: Wave | null | undefined
 
 /** The screen the wave was tuned on: a point is as many CSS px as this screen is larger. */
 const PHONE = 393 * 852
-/** The most pixels a picture of the page is taken at. */
-const MOST = 9_000_000
 /** The wave leaves at once: the page has leaned in and been struck already. */
 const AT_ONCE: SweepWave = { anticipation: 0, pull: 0, inhale: 0, gatherGlow: 0, gatherDots: 0 }
 
@@ -693,7 +691,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
   const src: Rect = { x: css.x / k, y: css.y / k, w: css.w / k, h: css.h / k }
 
   // The pictures the lens reads: the viewport, as the page is in it now.
-  const bs = Math.min(2, devicePixelRatio || 1, Math.sqrt(MOST / (W * H)))
+  const bs = sweepScale(W, H)
   const PW = Math.max(1, Math.round(W * bs))
   const PH = Math.max(1, Math.round(H * bs))
   const skip = (el: Element) => el.hasAttribute('data-glass-skip') || el === keep
@@ -714,8 +712,8 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
     renderer.setScreen(picture, vw, vh, style.blur, slot)
     return true
   }
-  canvas.width = PW
-  canvas.height = PH
+  if (canvas.width !== PW) canvas.width = PW
+  if (canvas.height !== PH) canvas.height = PH
   // As large as the window, scrollbars included (see the band).
   canvas.style.width = `${W}px`
   canvas.style.height = `${H}px`
@@ -849,7 +847,10 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
     )
   }
 
+  let finished = false
   const finish = () => {
+    if (finished) return
+    finished = true
     lean?.end()
     lean = null
     sunk.end()
@@ -874,11 +875,18 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
   /** The farthest corner of what the ring came out from under, from the ring's middle (CSS px). */
   const farthest = over ? Math.max(...[over.left, over.right].flatMap((x) => [over.top, over.bottom].map((y) => Math.hypot(x - (over.left + over.width / 2), y - (over.top + over.height / 2))))) : 0
 
+  const stalled = watchLean()
   engine.drive(() => {
-    if (!playing) return false
+    if (finished) return false
     const time = performance.now()
     let { gather, haze } = now
     if (phase === 'waiting' || phase === 'snap') {
+      if (document.hidden || renderer.lost || stalled(time)) {
+        lean?.end()
+        lean = null
+        canvas.remove()
+        return skipSweep(work, change, finish)
+      }
       // (Over the beat as well: the page must not stand still while the blow waits.)
       const pull = clamp((time - began) / (S.gather + S.beat))
       // The page goes on leaning in after the slide has ended, from where the slide left it on
@@ -1021,6 +1029,33 @@ function veilOf({ zone, along, lag, center, sideways, far }: { zone: number; alo
 
 let playing = false
 
+// The action stays locked until its work settles, even if the pictures are gone.
+// The rejection path can also reach finish through the gather timer.
+function skipSweep(work: Promise<unknown>, change: () => unknown, finish: () => void) {
+  void work.then(() => {
+    finish()
+    return change()
+  }, finish)
+  return false
+}
+
+function sweepEngine() {
+  const engine = getGlassEngine()
+  return engine?.software ? null : engine
+}
+
+// A single long frame (often first-use compilation) is not a reason to skip.
+// Measure wall time: the shared spring clock clamps long frame intervals.
+function watchLean() {
+  let last = 0
+  let slow = 0
+  return (now: number) => {
+    slow = last > 0 && now - last > 65 ? slow + 1 : 0
+    last = now
+    return slow >= 3
+  }
+}
+
 /** Whether a sweep can play here and now: not on a hidden page, not under reduced motion, and with view transitions. */
 const canSweep = () => typeof document !== 'undefined' && !document.hidden && typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -1121,7 +1156,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   // A slide may have the page leaning already: that lean is this sweep's from here on.
   const taken = pulled
   pulled = null
-  const engine = canSweep() && !playing ? getGlassEngine() : null
+  const engine = canSweep() && !playing ? sweepEngine() : null
   // The wave, where it can be drawn (WebGL2); the band where it cannot.
   const w = engine && S.look === 'wave' ? waveOf() : null
   if (engine && w) return turnBehindWave({ point, keep, under, span, above, work, change, S, from, colors: given?.length ? given : null, taken, engine, w })
@@ -1139,7 +1174,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   const root = document.documentElement
   const W = innerWidth
   const H = innerHeight
-  const dpr = Math.min(2, devicePixelRatio || 1)
+  const dpr = sweepScale(W, H)
 
   // (A lean that a scroll ended on the way has left the page: the sweep starts one of its own, flat.)
   const held = taken?.lean.canvas.isConnected ? taken : null
@@ -1207,8 +1242,10 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   /** The band's front has left the screen from here on: nothing of the old page is left. */
   const gone = ((ring ? reach : 1 + S.curve + zone / along) - travel.start) / (travel.end - travel.start)
 
-  canvas.width = Math.round(W * dpr)
-  canvas.height = Math.round(H * dpr)
+  const pw = Math.max(1, Math.round(W * dpr))
+  const ph = Math.max(1, Math.round(H * dpr))
+  if (canvas.width !== pw) canvas.width = pw
+  if (canvas.height !== ph) canvas.height = ph
   // As large as the window, scrollbars included (`100%` of a fixed box leaves a classic scrollbar
   // out): a band squeezed into less would stand a few pixels off everything measured on the page.
   canvas.style.width = `${W}px`
@@ -1396,7 +1433,10 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
     )
   }
 
+  let finished = false
   const finish = () => {
+    if (finished) return
+    finished = true
     lean?.end()
     lean = null
     sunk.end()
@@ -1419,13 +1459,20 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
     finish,
   )
 
+  const stalled = watchLean()
   engine.drive(() => {
-    if (!playing) return false
+    if (finished) return false
     const time = performance.now()
     let { gather, haze, progress, strength } = now
     /** The crest that leaves the slide: how far out it is, as a share of the lean's field, and how strong. */
     let crest = { along: 0, ring: 0 }
     if (phase === 'waiting' || phase === 'snap') {
+      if (document.hidden || gl.isContextLost() || stalled(time)) {
+        lean?.end()
+        lean = null
+        canvas.remove()
+        return skipSweep(work, change, finish)
+      }
       // (Over the beat as well: the page must not stand still while the blow waits.)
       const pull = clamp((time - began) / (S.gather + S.beat))
       // The page goes on leaning in after the slide has ended, from where the slide left it on
@@ -1541,7 +1588,7 @@ export function warmSweep(control?: Element, from: SweepFrom = SWEEP.from): () =
   const next = () => {
     if (stopped) return
     // (Not under a sweep, a lean or a hidden page: those have, or need, what this would make.)
-    const step = !playing && !pulled && canSweep() && getGlassEngine() ? steps.shift() : undefined
+    const step = !playing && !pulled && canSweep() && sweepEngine() ? steps.shift() : undefined
     if (!step) return
     try {
       step()
@@ -1620,7 +1667,7 @@ export function pullPage(slider: Element, from: SweepFrom = SWEEP.from): () => v
     down = true
     cool()
     if (watching || !canSweep() || playing) return
-    const engine = getGlassEngine()
+    const engine = sweepEngine()
     if (!engine) return
     watching = true
     rest = engine.drive(step)
