@@ -58,11 +58,11 @@
 // layers of `backdrop-filter`, each in its own band and twice as blurred as the one inside it,
 // under a mask that fades the window itself, so it needs no colour of the page behind it. Those
 // layers are there from Tailwind's `sm` up: on a phone a backdrop blur over a row that moves
-// stutters. There the same blur is drawn in WebGL2 instead, by the canvases of the glass on the
+// stutters, and the ends of a phone only fade. (Set aside, SOFT.on: there the same blur drawn in WebGL2 instead, by the canvases of the glass on the
 // ends (below) from the pictures of the slides: one radius at every point, what the four layers
 // come to there, read in a few points from the pictures' mips (SOFT). It ends where the slide in
 // the middle begins, so that one stays sharp in a narrow carousel. Without WebGL2 the ends of a
-// phone only fade. `fade={false}` on GlassCarouselSlides cuts the slides off;
+// phone only fade.) `fade={false}` on GlassCarouselSlides cuts the slides off;
 // an object in its place says how wide an end is and how blurred at the very edge (`edge`, `blur`).
 //
 // `bend` on GlassCarouselSlides puts thick glass on the two ends as well, under the blur and the
@@ -346,8 +346,10 @@ const GUTTER = 8
  * is as coarse as the points are apart (SPREAD of the radius), so nothing between two of them is
  * missed and no grain shows. STRENGTH brings what that gives to what the four layers of
  * backdrop-filter give at the same place.
+ * Set aside for now (`on: false`, 2026-12-12: the look on a phone was not liked): the ends of a
+ * phone only fade, as they did. All of it stays here to come back improved; `on: true` is the switch.
  */
-const SOFT = { taps: 16, reach: 2, strength: 1.1 }
+const SOFT = { on: false, taps: 16, reach: 2, strength: 1.1 }
 const SOFT_SPREAD = Math.sqrt(Math.PI / SOFT.taps) * SOFT.reach
 const SOFT_TAPS = (() => {
   const all = Array.from({ length: SOFT.taps }, (_, k) => {
@@ -812,9 +814,9 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
     return () => window.removeEventListener('resize', read)
   }, [soft])
   // (What the glass draws: bent ends, blurred ends, or both in one.)
-  const drawn = bent || (soft && bare)
+  const drawn = bent || (SOFT.on && soft && bare)
   const softRef = useRef(0)
-  softRef.current = soft && bare ? blur : 0
+  softRef.current = SOFT.on && soft && bare ? blur : 0
   const numbers = JSON.stringify([tuned.current, softRef.current, edge])
   useEffect(() => redraw.current?.(), [numbers])
 
