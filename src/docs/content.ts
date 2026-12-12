@@ -3461,6 +3461,35 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '3.4.9',
+    date: '2026-12-12',
+    title: t('Quiet hydration and local previews.', 'Sorunsuz hidrasyon ve yerel önizlemeler.'),
+    changes: [
+      {
+        kind: 'fixed',
+        text: t(
+          'Decorative grid and ruler opacity values use browser-stable precision, avoiding server/client style mismatches in WebKit without changing the glass.',
+          'Dekoratif ızgara ve cetvel opaklık değerleri tarayıcıyla uyumlu hassasiyet kullanıyor; camı değiştirmeden WebKit içindeki sunucu/istemci stil uyuşmazlıklarını önlüyor.',
+        ),
+      },
+      {
+        kind: 'fixed',
+        text: t(
+          'Page metrics load only on the canonical production site, so local demos, previews and forks no longer send rejected analytics events.',
+          'Sayfa ölçümleri yalnızca asıl üretim sitesinde yükleniyor; yerel demolar, önizlemeler ve çatallar artık reddedilen analiz olayları göndermiyor.',
+        ),
+      },
+      {
+        kind: 'fixed',
+        page: 'dialog',
+        text: t(
+          'The development lab uses the centered dialog API: its dim toggle sets a numeric opacity, and the obsolete opening-direction control is removed.',
+          'Geliştirme laboratuvarı ortalanmış diyalog API’sini kullanıyor: karartma anahtarı sayısal opaklık belirliyor ve eski açılış yönü kontrolü kaldırılıyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '3.4.8',
     date: '2026-12-11',
     title: t('The value of a Slider rolls on drums.', 'Slider\'ın değeri tambur üzerinde dönüyor.'),

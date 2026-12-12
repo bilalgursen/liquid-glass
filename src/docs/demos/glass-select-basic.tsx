@@ -15,7 +15,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Open it: the list swells out of the whole button, a neck stretches between them and snaps,
