@@ -671,7 +671,10 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
 
   // (A lean that a scroll ended on the way has left the page: the sweep starts one of its own, flat.)
   const held = taken?.lean.canvas.isConnected ? taken : null
-  let lean: PageLean | null = held ? held.lean : leanAround(point, span, keep, above)
+  // A front from an edge of the screen brings its own way in (it gathers: see AT_ONCE): the page
+  // is not leaned in or struck first, and nothing waits for a lean. A ring keeps both.
+  const plain = from !== 'center' && !held
+  let lean: PageLean | null = held ? held.lean : plain ? null : leanAround(point, span, keep, above)
   const leanFrom = held?.gather ?? 0
   const hazeFrom = held?.haze ?? 0
   const sunk = sinking(keep, point, S.sink, leanFrom)
@@ -890,7 +893,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
     giveBack()
   }
   // (The page is given the time it takes to lean in, however soon the work is done.)
-  Promise.all([work, wait(S.gather)]).then(after).then(
+  Promise.all([work, wait(plain ? 0 : S.gather)]).then(after).then(
     () => {
       readyAt = performance.now()
       snapFrom = now.gather
@@ -907,6 +910,11 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
     if (!playing) return false
     const time = performance.now()
     let { gather, haze } = now
+    if (plain && phase === 'snap') {
+      turn()
+      return true
+    }
+    if (plain && phase === 'waiting') return true
     if (phase === 'waiting' || phase === 'snap') {
       // (Over the beat as well: the page must not stand still while the blow waits.)
       const pull = clamp((time - began) / (S.gather + S.beat))
@@ -937,7 +945,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
       const since = time - runAt
       const p = clamp(since / (total * 1000))
       // The wave leaves and the page is let go: what the blow drew in springs back as the front opens.
-      // (A front that gathers first holds the page where the blow left it until it leaves.)
+      // (A ring leaves at once: its `anticipation` is 0. A front that gathers first has no lean to let go.)
       const go = Math.max(0, 1 - Math.max(0, since - style.anticipation * 1000) / Math.max(1, S.letGo)) ** 2
       gather = breakFrom * go
       haze = Math.min(1, breakFrom) * go
