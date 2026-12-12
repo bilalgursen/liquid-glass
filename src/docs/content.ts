@@ -3214,8 +3214,8 @@ page?.end()`,
       {
         type: 'p',
         text: t(
-          'At the window\'s two ends the slides are not cut off: they go out of focus and fade away. That is a progressive blur after Skiper UI\'s, in four layers of `backdrop-filter`, each in its own band and twice as blurred as the one inside it (16 px at the very edge), under a mask that fades the window itself, so it works over any page colour. Those layers are there from Tailwind\'s `sm` up: on a phone a backdrop blur over a row that moves stutters, so there the same blur is drawn in WebGL2, from a picture of each slide taken once (what changes inside a slide afterwards, a hover state or a video, does not show in the blurred ends of a phone); it stops where the slide in the middle begins. `fade={false}` on `GlassCarouselSlides` turns both off, and an object in its place changes them: `edge` is how wide an end is (a CSS length; `min(20cqw, 240px)` by default, a fifth of the carousel\'s width and never over 240 px) and `blur` how blurred a slide is at the very edge (px; `0` leaves only the fade).',
-          'Pencerenin iki ucunda slaytlar kesilmez: bulanıklaşır ve söner. Bu, Skiper UI\'ınkinden uyarlanan bir progressive blur: her biri kendi bandında duran ve içindekinin iki katı bulanık olan dört `backdrop-filter` katmanı (en kenarda 16 px), pencerenin kendisini söndüren bir maskenin altında; bu yüzden her sayfa renginde çalışır. Bu katmanlar Tailwind\'in `sm` genişliğinden itibaren vardır: telefonda hareket eden bir sıranın üstündeki arka plan blur\'u takılır, bu yüzden orada aynı blur WebGL2 ile, her slaydın bir kez çekilen resminden çizilir (bir slaydın içinde sonradan değişen şey, bir hover durumu ya da bir video, telefonda bulanık uçlarda görünmez); ortadaki slaydın başladığı yerde biter. `GlassCarouselSlides` üstünde `fade={false}` ikisini de kapatır, yerine verilen bir nesne ise onları değiştirir: `edge` bir ucun genişliğidir (bir CSS uzunluğu; varsayılanı `min(20cqw, 240px)`, yani carousel genişliğinin beşte biri, en çok 240 px), `blur` ise bir slaytın en kenardaki bulanıklığı (px; `0` yalnızca sönmeyi bırakır).',
+          'At the window\'s two ends the slides are not cut off: they go out of focus and fade away. That is a progressive blur after Skiper UI\'s, in four layers of `backdrop-filter`, each in its own band and twice as blurred as the one inside it (16 px at the very edge), under a mask that fades the window itself, so it works over any page colour. The blur is there from Tailwind\'s `sm` up: on a phone a backdrop blur over a row that moves stutters, and the ends only fade. `fade={false}` on `GlassCarouselSlides` turns both off, and an object in its place changes them: `edge` is how wide an end is (a CSS length; `min(20cqw, 240px)` by default, a fifth of the carousel\'s width and never over 240 px) and `blur` how blurred a slide is at the very edge (px; `0` leaves only the fade).',
+          'Pencerenin iki ucunda slaytlar kesilmez: bulanıklaşır ve söner. Bu, Skiper UI\'ınkinden uyarlanan bir progressive blur: her biri kendi bandında duran ve içindekinin iki katı bulanık olan dört `backdrop-filter` katmanı (en kenarda 16 px), pencerenin kendisini söndüren bir maskenin altında; bu yüzden her sayfa renginde çalışır. Blur, Tailwind\'in `sm` genişliğinden itibaren vardır: telefonda hareket eden bir sıranın üstündeki arka plan blur\'u takılır, uçlar yalnızca söner. `GlassCarouselSlides` üstünde `fade={false}` ikisini de kapatır, yerine verilen bir nesne ise onları değiştirir: `edge` bir ucun genişliğidir (bir CSS uzunluğu; varsayılanı `min(20cqw, 240px)`, yani carousel genişliğinin beşte biri, en çok 240 px), `blur` ise bir slaytın en kenardaki bulanıklığı (px; `0` yalnızca sönmeyi bırakır).',
         ),
       },
       {
@@ -3483,6 +3483,21 @@ export type Release = {
 export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed']
 
 const EVERY_RELEASE: Release[] = [
+  {
+    version: '3.4.15',
+    date: '2026-12-12',
+    title: t('Carousel: on a phone the ends only fade again.', 'Carousel: telefonda uçlar yine yalnızca sönüyor.'),
+    changes: [
+      {
+        kind: 'improved',
+        page: 'carousel',
+        text: t(
+          'The blur that 3.4.14 drew on the ends of a Carousel on a phone is set aside for now: under Tailwind\'s `sm` the ends only fade, as they did before it. The controls keep their 48 px there, and nothing has changed from `sm` up.',
+          '3.4.14\'ün telefonda bir Carousel\'in uçlarına çizdiği blur şimdilik kenara alındı: Tailwind\'in `sm` genişliğinin altında uçlar, ondan önce olduğu gibi yalnızca sönüyor. Kontroller orada 48 px kalıyor; `sm` ve üstünde hiçbir şey değişmedi.',
+        ),
+      },
+    ],
+  },
   {
     version: '3.4.14',
     date: '2026-12-12',
