@@ -1,6 +1,7 @@
 import { FRAMEWORKS } from '@/docs/content'
 import { cn } from '@/lib/utils'
 
+import { Rivets } from './chrome'
 import type { Locale } from './i18n'
 import { UI } from './ui'
 
@@ -37,26 +38,43 @@ function Mark({ id, className }: { id: string; className?: string }) {
  * The block on the Installation page, and (`cells`) the landing page's grid: a cell a
  * framework from rail to rail, the lines between them the rails' own colour (the gaps of
  * the grid, over which each cell lays the page's colour). On a phone the first takes a row
- * to itself, so no cell is left empty. The block stays one row of five at every width: on a
- * phone its marks and its words are a step smaller.
+ * to itself, so no cell is left empty. The block is one row of five from `sm` up; on a phone
+ * it is the same grid of cells as the landing page's, from rail to rail (it steps out of the
+ * docs shell's `px-4`), so its sides are the rails themselves, with a rivet
+ * where its first and last lines meet them.
  */
 export function Frameworks({ locale, cells }: { locale: Locale; cells?: boolean }) {
   const t = UI[locale].docs
-  return (
-    <ul className={cells ? 'grid grid-cols-2 gap-px bg-rail sm:grid-cols-5' : 'grid grid-cols-5 gap-x-2 pt-2 sm:gap-x-6'}>
+  const list = (
+    <ul className={cells ? 'grid grid-cols-2 gap-px bg-rail sm:grid-cols-5' : 'grid grid-cols-2 gap-px bg-rail sm:grid-cols-5 sm:gap-x-6 sm:gap-y-0 sm:bg-transparent sm:pt-2'}>
       {FRAMEWORKS.map((f, n) => (
         <li
           key={f.id}
-          className={cn('flex min-w-0 flex-col', cells ? 'items-center gap-3 bg-background px-4 py-14 text-center sm:py-20' : 'items-start gap-2 sm:gap-3', cells && n === 0 && 'col-span-2 sm:col-span-1')}
+          className={cn(
+            'flex min-w-0 flex-col items-center gap-3 bg-background px-4 text-center',
+            cells ? 'py-14 sm:py-20' : 'py-9 sm:bg-transparent sm:p-0',
+            n === 0 && 'col-span-2 sm:col-span-1',
+          )}
         >
-          <Mark id={f.id} className={cn(cells ? 'size-10' : 'size-6 sm:size-8', f.ready ? 'text-foreground' : 'text-muted-foreground')} />
+          <Mark id={f.id} className={cn(cells ? 'size-10' : 'size-9 sm:size-8', f.ready ? 'text-foreground' : 'text-muted-foreground')} />
           <span className="flex flex-col gap-0.5">
-            <span className={cn('font-medium text-foreground', cells ? 'text-body-sm' : 'text-caption sm:text-body-sm')}>{f.name}</span>
-            <span className={cn('text-muted-foreground', cells ? 'text-caption' : 'text-micro sm:text-caption')}>{f.ready ? t.available : t.soon}</span>
+            <span className="text-body-sm font-medium text-foreground">{f.name}</span>
+            <span className="text-caption text-muted-foreground">{f.ready ? t.available : t.soon}</span>
           </span>
         </li>
       ))}
     </ul>
+  )
+  if (cells) return list
+  // The lines above and below are the box's own border, not the list's: the rail colour is
+  // see-through, and over the list's ground it would be laid twice and read thicker than the rails.
+  return (
+    <div className="relative -mx-4 mt-2 border-y border-rail sm:mx-0 sm:mt-0 sm:border-0">
+      <span className="sm:hidden">
+        <Rivets at={['tl', 'tr', 'bl', 'br']} />
+      </span>
+      {list}
+    </div>
   )
 }
 
