@@ -16,7 +16,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Clear glass bends whatever sits behind it: here, only a fine grid centred on the glass,
@@ -331,7 +332,7 @@ export default function Demo() {
           <span
             key={i}
             className={`w-px bg-black/15 dark:bg-white/15 ${i % 10 === 0 ? 'h-28' : i % 5 === 0 ? 'h-20' : 'h-10'}`}
-            style={{ opacity: Math.min(1, (1 - Math.abs(i - (TICKS - 1) / 2) / ((TICKS - 1) / 2)) / 0.4) }}
+            style={{ opacity: Number(Math.min(1, (1 - Math.abs(i - (TICKS - 1) / 2) / ((TICKS - 1) / 2)) / 0.4).toFixed(6)) }}
           />
         ))}
       </div>
@@ -1802,7 +1803,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Open it: the list swells out of the whole button, a neck stretches between them and snaps,
@@ -1938,7 +1940,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // The actions of a message. Some share a body of glass, some stand apart: nested groups, with
@@ -2236,7 +2239,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Open it: the button itself unfolds into the menu, which settles around it.
@@ -2349,7 +2353,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Without `over`: the list swells out of the whole button, a neck stretches between them and
@@ -2434,7 +2439,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // The actions of a message. Some share a body of glass, some stand apart: nested groups, with
@@ -2563,7 +2569,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Press it: the button lets go of its label and unfolds, right where it is, into the popover:
@@ -2722,7 +2729,8 @@ const ROWS = 9
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Press the three dots: the round button's own glass is thrown down, swells into the menu and the dots go.
@@ -2840,7 +2848,8 @@ const ROWS = 11
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 const sides = [
@@ -2915,7 +2924,8 @@ const ROWS = 11
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // A view menu: options that stay on (checkbox items), one choice among a few (radio items),
@@ -3021,7 +3031,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // The actions of a message. Some share a body of glass, some stand apart: nested groups, with
@@ -3205,7 +3216,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Click the field and wait: its layers bud off the end as droplets. Type "n" and they melt back
@@ -3359,7 +3371,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Press Subscribe with the field empty, or with "hollis": the Field shakes and the message rises
@@ -3537,7 +3550,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Press it: the page dims and a pane of glass rises in the middle of the screen, a little past
@@ -3661,7 +3675,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 const SAID = { save: 'Saved and closed', discard: 'Closed without saving' } as const
@@ -3778,7 +3793,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // A question that must be answered before anything is deleted. `alert` makes the dialog an
@@ -3984,7 +4000,8 @@ const ROWS = 13
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 const pillars = [
@@ -4101,7 +4118,8 @@ const ROWS = 11
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 const questions = [
@@ -4238,7 +4256,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 const NEWS = [
@@ -4339,7 +4358,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 /** An upload that takes two seconds, and fails every second time. */
@@ -4422,7 +4442,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 const MESSAGES = [
@@ -4689,7 +4710,8 @@ const ROWS = 7
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Press it: the page leans in towards the button while the payment runs and is struck further in
@@ -4825,7 +4847,8 @@ const ROWS = 9
 /** 1 around the middle of the grid, falling to 0 at its edge. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
-  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+  // Match CSSOM precision so WebKit hydrates the same opacity the server rendered.
+  return Number(Math.min(1, Math.max(0, (1 - distance) / 0.45)).toFixed(6))
 }
 
 // Choose where the wave comes from and what it is coloured with, then play it: what you see is

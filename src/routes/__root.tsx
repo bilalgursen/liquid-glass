@@ -1,7 +1,8 @@
 import { HeadContent, ScriptOnce, Scripts, createRootRoute, useParams } from '@tanstack/react-router'
+import { useEffect } from 'react'
 
 import { headScript } from '#/site/head-script'
-import { localeFromParam } from '#/site/i18n'
+import { localeFromParam, SITE_ORIGIN } from '#/site/i18n'
 import { NotFound } from '#/site/not-found'
 
 import appCss from '../styles.css?url'
@@ -35,14 +36,21 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const { locale } = useParams({ strict: false })
+  useEffect(() => {
+    // Local demos, previews and forks must not send events to the site's metrics endpoint.
+    if (!import.meta.env.PROD || window.location.origin !== SITE_ORIGIN) return
+    const script = document.createElement('script')
+    script.defer = true
+    script.src = 'https://v.akalan.dev/_v/s.js'
+    document.head.appendChild(script)
+    return () => script.remove()
+  }, [])
   return (
     // data-theme and color-scheme are set before paint by the head script.
     <html lang={localeFromParam(locale) ?? 'en'} suppressHydrationWarning>
       <head>
         <ScriptOnce>{headScript()}</ScriptOnce>
         <HeadContent />
-        {/* Cookieless page metrics (no cookies, no personal data). */}
-        <script defer src="https://v.akalan.dev/_v/s.js" />
       </head>
       <body>
         {children}
