@@ -617,7 +617,7 @@ function paletteOf(colors: readonly string[] | null, pal: (typeof SWEEP)['palett
   return { colors: [0, 1, 2, 3, 4, 5, 6].map((i) => at(i / 7)), ahead: blend(at(0.2), [255, 255, 255], 0.45), behind: blend(at(0.7), [0, 0, 0], 0.3) }
 }
 
-type WaveTurn = Pick<SweepOptions, 'keep' | 'under' | 'span' | 'above' | 'work' | 'change'> & {
+type WaveTurn = Pick<SweepOptions, 'keep' | 'under' | 'span' | 'above' | 'work' | 'change' | 'allowRepeat' | 'onFinish'> & {
   point: { x: number; y: number }
   S: typeof SWEEP
   from: SweepFrom
@@ -628,10 +628,10 @@ type WaveTurn = Pick<SweepOptions, 'keep' | 'under' | 'span' | 'above' | 'work' 
 }
 
 /** The page turns behind the wave: the lean and the blow are the band's own, to the number; what crosses the screen after them is the wave. */
-function turnBehindWave({ point, keep, under, span, above, work, change, S, from, colors, taken, engine, w }: WaveTurn) {
+function turnBehindWave({ point, keep, under, span, above, work, change, allowRepeat, onFinish, S, from, colors, taken, engine, w }: WaveTurn) {
   playing = true
   // What was pressed takes no second press until the page has turned. (It gets the focus back if it had it.)
-  const pressed = keep instanceof HTMLElement ? keep : null
+  const pressed = !allowRepeat && keep instanceof HTMLElement ? keep : null
   const focused = pressed?.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null
   if (pressed) pressed.inert = true
   const giveBack = () => {
@@ -859,6 +859,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
     canvas.remove()
     playing = false
     giveBack()
+    if (onFinish) queueMicrotask(onFinish)
   }
   // (The page is given the time it takes to lean in, however soon the work is done.)
   Promise.all([work, wait(S.gather)]).then(after).then(
@@ -1107,13 +1108,17 @@ export type SweepOptions = {
   work: Promise<unknown>
   /** Turns the page. It runs inside the view transition, so what it returns is waited for (200 ms at most). */
   change: () => unknown
+  /** Keep a repeatable control (e.g. a theme switch) interactive. Actions are locked by default. */
+  allowRepeat?: boolean
+  /** Called after a started sweep releases its canvas, including on failure. */
+  onFinish?: () => void
 }
 
 /**
  * Turns the page behind a band. `false` when nothing plays (reduced motion, no WebGL, no view
  * transitions, a hidden page, or a sweep already on the screen): `change` is not called then.
  */
-export function sweepPage({ at: point, keep, under = keep, span, above, tune, work, change, ...own }: SweepOptions): boolean {
+export function sweepPage({ at: point, keep, under = keep, span, above, tune, work, change, allowRepeat, onFinish, ...own }: SweepOptions): boolean {
   /** The numbers of this turn: `SWEEP`'s, with what this call brings of its own. */
   const S = { ...SWEEP, ...tune }
   const from = own.from ?? S.from
@@ -1124,7 +1129,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   const engine = canSweep() && !playing ? getGlassEngine() : null
   // The wave, where it can be drawn (WebGL2); the band where it cannot.
   const w = engine && S.look === 'wave' ? waveOf() : null
-  if (engine && w) return turnBehindWave({ point, keep, under, span, above, work, change, S, from, colors: given?.length ? given : null, taken, engine, w })
+  if (engine && w) return turnBehindWave({ point, keep, under, span, above, work, change, allowRepeat, onFinish, S, from, colors: given?.length ? given : null, taken, engine, w })
   const b = engine && bandOf()
   if (!engine || !b) {
     taken?.lean.end()
@@ -1132,7 +1137,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   }
   playing = true
   // What was pressed takes no second press until the turn is over. (It gets the focus back if it had it.)
-  const pressed = keep instanceof HTMLElement ? keep : null
+  const pressed = !allowRepeat && keep instanceof HTMLElement ? keep : null
   const focused = pressed?.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null
   if (pressed) pressed.inert = true
   const { canvas, gl, at } = b
@@ -1407,6 +1412,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
       pressed.inert = false
       if (focused?.isConnected && document.activeElement === document.body) focused.focus({ preventScroll: true })
     }
+    if (onFinish) queueMicrotask(onFinish)
   }
   // (The page is given the time it takes to lean in, however soon the work is done.)
   Promise.all([work, wait(S.gather)]).then(after).then(

@@ -3405,6 +3405,8 @@ function turnTheme(next: 'light' | 'dark', button: Element) {
           { name: 'from', type: "'top' | 'bottom' | 'left' | 'right' | 'center'", default: 'SWEEP.from (top)', description: t('Where the wave comes from: a side of the screen, or `center`, a ring that opens from `at`, from under the control.', 'Dalganın geldiği yer: ekranın bir kenarı ya da `center`, yani `at` noktasından, kontrolün altından açılan bir halka.') },
           { name: 'colors', type: 'string[] | null', default: 'SWEEP.colors (null)', description: t('Four colours of your own (hex), read from the back of the wave to its front: deep, vivid, light, pale. `null` is the kit\'s palette.', 'Kendi dört rengin (hex); dalganın arkasından önüne doğru okunur: koyu, canlı, açık, soluk. `null` kitin paletidir.') },
           { name: 'at', type: '{ x: number; y: number }', description: t('The point of the viewport the page leans in towards, in CSS px. `sweepFrom` gives where the wave comes from: the place on that side of the screen in line with the control, or the control\'s middle for `center`.', 'Sayfanın bükülerek yöneldiği nokta, görünüm alanında, CSS px. `sweepFrom` dalganın geldiği yeri verir: ekranın o kenarında kontrolle aynı hizadaki yer, `center` için kontrolün ortası.') },
+          { name: 'allowRepeat', type: 'boolean', default: 'false', description: t('Leave the control interactive during the sweep. For a toggle, count further presses and apply the last choice in `onFinish`.', 'Geçiş sırasında kontrolü etkin bırakır. Bir anahtarda sonraki basışları sayıp son seçimi `onFinish` içinde uygulayın.') },
+          { name: 'onFinish', type: '() => void', description: t('Runs after a started sweep removes its canvas, even if the work failed. It does not run when `sweepPage` returns `false`.', 'Başlayan geçişin tuvali kaldırıldığında, işlem başarısız olsa bile çalışır. `sweepPage` `false` döndürürse çalışmaz.') },
           { name: 'keep', type: 'Element', description: t('The element that was pressed: it is left as it is, live, while the page leans in around it, and takes no press until the turn is over. `sweepFrom` gives the control, or the box around it marked `data-sweep-keep`.', 'Basılan eleman: sayfa etrafında bükülürken olduğu gibi, canlı bırakılır ve dönüş bitene kadar basış almaz. `sweepFrom` kontrolü ya da çevresindeki `data-sweep-keep` ile işaretli kutuyu verir.') },
           { name: 'under', type: 'Element | null', default: 'keep', description: t('What a ring (`center`) comes out from under: the wave goes around it, and it stays in front until the ring has left it behind. `sweepFrom` gives the control itself. `null`: nothing is kept clear, and the ring crosses what was pressed too (for clear glass, which would otherwise be a hole in the wave).', 'Bir halkanın (`center`) altından çıktığı şey: dalga onun çevresinden geçer ve halka onu geride bırakana kadar önde kalır. `sweepFrom` kontrolün kendisini verir. `null`: hiçbir şey açıkta bırakılmaz, halka basılan şeyin üstünden de geçer (berrak cam için; yoksa dalgada bir boşluk olarak kalırdı).') },
           { name: 'span', type: 'number', description: t('How far the lean reaches, in CSS px. Default: the shorter side of the screen. `sweepFrom` stops it short of anything above the control marked `data-sweep-above`.', 'Bükülmenin ne kadar uzağa vardığı, CSS px. Varsayılan: ekranın kısa kenarı. `sweepFrom` onu, kontrolün üstünde `data-sweep-above` ile işaretli şeylere varmadan durdurur.') },
@@ -3460,6 +3462,21 @@ export type Release = {
 export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed']
 
 const EVERY_RELEASE: Release[] = [
+  {
+    version: '3.4.9',
+    date: '2026-12-12',
+    title: t('The theme switch counts repeat presses.', 'Tema anahtarı art arda basışları sayıyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        page: 'sweep',
+        text: t(
+          'Press the theme switch twice and the second turn waits for the first to finish. Further presses cancel in pairs. Other controls still ignore repeat presses by default.',
+          'Tema anahtarına iki kez bastığınızda ikinci geçiş ilkinin bitmesini bekler. Sonraki basışlar ikişer ikişer birbirini götürür. Diğer kontroller varsayılan olarak yinelenen basışları yok saymaya devam eder.',
+        ),
+      },
+    ],
+  },
   {
     version: '3.4.8',
     date: '2026-12-11',

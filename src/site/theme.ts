@@ -59,23 +59,53 @@ const PALETTE = {
 const sweep = () => import('@/components/liquid-glass/glass-sweep')
 export const warmTheme = () => void sweep().catch(() => {})
 
-/**
- * Turns the theme from a control that was pressed. Where no turn can play (reduced motion, no
- * WebGL, no view transitions, one already on the screen) the theme is set at once, as before.
- */
-export function turnTheme(t: Theme, control: Element) {
-  sweep().then(
-    ({ sweepFrom, sweepPage }) => {
-      // (The whole reach of a lean, not one cut short of the band above the header: the lean is
-      // kept under that band by `above`, and lasts too briefly to matter to it otherwise.)
-      // The page leans in towards the switch itself, as in glimm's demo (`center` gives its
-      // middle), not towards the top of the screen its band comes from.
-      const { at, keep, above } = sweepFrom(control, 'center')
-      const played = sweepPage({ at, keep, above, from: 'top', colors: null, tune: { ...TURN, palette: PALETTE[t] }, work: Promise.resolve(), change: () => setTheme(t) })
-      if (!played) setTheme(t)
-    },
-    () => setTheme(t),
-  )
+// The first press owns the turn. Each further pair cancels out, even while
+// the module loads or the old page is still visible under the lean.
+let turning = false
+let repeat: Element | null = null
+
+export async function turnTheme(t: Theme, control: Element) {
+  if (turning) {
+    repeat = repeat ? null : control
+    return
+  }
+  turning = true
+
+  // During a view transition the browser can deliver the click to the root
+  // snapshot. Only forward presses inside the switch, never a native click
+  // already destined for the button or its icon.
+  const forward = (event: MouseEvent) => {
+    if (event.target !== document.documentElement || event.button !== 0 || !control.isConnected) return
+    const box = control.getBoundingClientRect()
+    if (event.clientX < box.left || event.clientX >= box.right || event.clientY < box.top || event.clientY >= box.bottom) return
+    event.stopImmediatePropagation()
+    if (event.type === 'click') repeat = repeat ? null : control
+  }
+
+  const finish = () => {
+    window.removeEventListener('pointerdown', forward, true)
+    window.removeEventListener('click', forward, true)
+    turning = false
+    const next = repeat
+    repeat = null
+    if (next?.isConnected) void turnTheme(read() === 'dark' ? 'light' : 'dark', next)
+  }
+  try {
+    const { sweepFrom, sweepPage } = await sweep()
+    const { at, keep, above } = sweepFrom(control, 'center')
+    if (sweepPage({
+      at, keep, above, from: 'top', colors: null, tune: { ...TURN, palette: PALETTE[t] },
+      work: Promise.resolve(), change: () => setTheme(t), allowRepeat: true, onFinish: finish,
+    })) {
+      window.addEventListener('pointerdown', forward, true)
+      window.addEventListener('click', forward, true)
+      return
+    }
+  } catch {
+    // The optional renderer failed to load or initialise.
+  }
+  setTheme(t)
+  finish()
 }
 
 export function setTheme(t: Theme) {
