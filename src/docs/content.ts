@@ -63,10 +63,13 @@ export const GROUPS: { id: DocGroup; title: L }[] = [
 /**
  * Components held back from the site for now, by slug. A slug here keeps its page, demos,
  * registry item and release notes in this file but takes them off the site, the registry,
- * the Markdown and the llms files; the docs menu shows its name with "Soon" beside it.
+ * the Markdown and the llms files; the docs menu shows its name with "Soon" beside it,
+ * unless it is parked (`PARKED`): then the site does not name it at all.
  * Take the slug out to bring it back (and its rows in README.md and skills/liquid-glass/SKILL.md).
  */
 const HELD = new Set<string>(['carousel'])
+/** Held components set aside with no date to come back: nothing on the site says they are coming. */
+const PARKED = new Set<string>(['carousel'])
 
 // ── Registry ────────────────────────────────────────────────────────────────
 // Every item installs into components/liquid-glass/. Files are copied byte-for-byte;
@@ -3454,7 +3457,7 @@ function turnTheme(next: 'light' | 'dark', button: Element) {
 export const PAGES = EVERY_PAGE.filter((p) => !HELD.has(p.slug))
 
 /** The components held back: a name in the docs menu with "Soon" beside it, and no page. */
-export const SOON = EVERY_PAGE.filter((p) => HELD.has(p.slug))
+export const SOON = EVERY_PAGE.filter((p) => HELD.has(p.slug) && !PARKED.has(p.slug))
 
 export const pageBySlug = (slug: string) => PAGES.find((p) => p.slug === slug)
 
