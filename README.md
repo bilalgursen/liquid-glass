@@ -10,7 +10,7 @@ Glass components for React, drawn in WebGL2, with behaviour from UI SDK. Each is
 npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/liquid-glass.json
 ```
 
-or copy `src/components/liquid-glass/` into your project as `components/liquid-glass/`. Requirements: React 19, Tailwind CSS v4, an `@/` alias.
+or copy `src/components/liquid-glass/` into your project as `components/liquid-glass/`. Requirements: React 19, Tailwind CSS v4, an `@/` alias. Vue, Svelte, Solid and Angular are coming soon.
 
 ```tsx
 import { GlassButton } from '@/components/liquid-glass'
