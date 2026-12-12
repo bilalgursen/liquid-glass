@@ -3152,7 +3152,7 @@ page?.end()`,
     ),
     verb: t('Browse', 'Gez'),
     signature: t('Drag a row of slides: the next one grows into the middle.', 'Bir slayt sırasını sürükle: sıradaki büyüyerek ortaya gelir.'),
-    hero: 'glass-carousel-basic',
+    hero: 'glass-carousel-vertical',
     blocks: [
       {
         type: 'when',
@@ -3221,17 +3221,24 @@ page?.end()`,
       {
         type: 'p',
         text: t(
-          'With `bend` on `GlassCarouselSlides` the ends are thick glass as well, as in the example above: what is under an edge is pushed towards the middle, more along the slides\' middle line than at their top and bottom, and its colours part, like through the rim of a lens. The law of that bend (a push and a swell that fall off exponentially from each edge) is that of HorizonX\'s Glass Edge Slider, read off its running preview; the numbers are the kit\'s own (`CAROUSEL.bend`). The slides stay DOM: each is pictured once, a small WebGL2 canvas over each end draws the pictures bent in the frame the slides move, and the bend is exactly nothing at the glass\'s inner end, where it meets the page. The blur and the fade lie over the glass, so the bent slides go out of focus and fade as the plain ones do, and take part of the bend and of the colours with them: a narrower, less blurred end (`fade={{ edge: \'3rem\', blur: 6 }}`) lets more of the glass show, and `fade={false}` leaves the glass alone. Without WebGL2, and while the browser has taken the glass\'s context away (it is made and drawn again once the browser hands it back), the ends only blur and fade. A slide is pictured again when it is resized, when its text changes, when the theme does or when a picture inside it arrives; what changes inside it otherwise (a hover state, a video) does not show under the glass.',
-          '`GlassCarouselSlides` üzerindeki `bend` ile uçlar, yukarıdaki örnekte olduğu gibi, ayrıca kalın cam olur: bir kenarın altındaki şey ortaya doğru itilir, slaytların orta çizgisinde üstlerinden ve altlarından daha çok, ve bir merceğin kenarından bakılıyormuş gibi renkleri ayrışır. Bu kırılmanın kuralı (her kenardan üstel olarak azalan bir itme ve bir şişme), çalışan önizlemesinden okunan HorizonX Glass Edge Slider\'ınkidir; sayılar kitin kendisinindir (`CAROUSEL.bend`). Slaytlar DOM olarak kalır: her birinin bir kez resmi alınır, her ucun üstündeki küçük bir WebGL2 tuvali bu resimleri slaytların hareket ettiği karede kırarak çizer ve kırılma camın iç ucunda, sayfayla buluştuğu yerde tam olarak sıfırdır. Bulanıklık ve sönme camın üstünde durur; kırılan slaytlar da düz olanlar gibi bulanıklaşıp söner, kırılmanın ve renklerin bir kısmını da yanlarında götürür: daha dar ve daha az bulanık bir uç (`fade={{ edge: \'3rem\', blur: 6 }}`) camın daha çoğunu gösterir, `fade={false}` ise camı tek başına bırakır. WebGL2 yoksa ve tarayıcı camın bağlamını geri aldığı sürece (tarayıcı onu geri verince cam yeniden kurulup çizilir) uçlar yalnızca bulanıklaşıp söner. Bir slaydın resmi; boyutu, metni ya da tema değiştiğinde ve içindeki bir görsel geldiğinde yeniden alınır; içinde başka türlü değişenler (bir hover durumu, bir video) camın altında görünmez.',
+          'With `bend` on `GlassCarouselSlides` the ends are thick glass as well, as in the example above (on a touch screen the ends stay plain: the row scrolls there faster than the glass can be drawn): what is under an edge is pushed towards the middle, more along the slides\' middle line than at their top and bottom, and its colours part, like through the rim of a lens. The law of that bend (a push and a swell that fall off exponentially from each edge) is that of HorizonX\'s Glass Edge Slider, read off its running preview; the numbers are the kit\'s own (`CAROUSEL.bend`). The slides stay DOM: each is pictured once, a small WebGL2 canvas over each end draws the pictures bent in the frame the slides move, and the bend is exactly nothing at the glass\'s inner end, where it meets the page. The blur and the fade lie over the glass, so the bent slides go out of focus and fade as the plain ones do, and take part of the bend and of the colours with them: a narrower, less blurred end (`fade={{ edge: \'3rem\', blur: 6 }}`) lets more of the glass show, and `fade={false}` leaves the glass alone. Without WebGL2, and while the browser has taken the glass\'s context away (it is made and drawn again once the browser hands it back), the ends only blur and fade. A slide is pictured again when it is resized, when its text changes, when the theme does or when a picture inside it arrives; what changes inside it otherwise (a hover state, a video) does not show under the glass.',
+          '`GlassCarouselSlides` üzerindeki `bend` ile uçlar, yukarıdaki örnekte olduğu gibi, ayrıca kalın cam olur (dokunmatik ekranda uçlar yalın kalır: sıra orada camın çizilebildiğinden hızlı kayar): bir kenarın altındaki şey ortaya doğru itilir, slaytların orta çizgisinde üstlerinden ve altlarından daha çok, ve bir merceğin kenarından bakılıyormuş gibi renkleri ayrışır. Bu kırılmanın kuralı (her kenardan üstel olarak azalan bir itme ve bir şişme), çalışan önizlemesinden okunan HorizonX Glass Edge Slider\'ınkidir; sayılar kitin kendisinindir (`CAROUSEL.bend`). Slaytlar DOM olarak kalır: her birinin bir kez resmi alınır, her ucun üstündeki küçük bir WebGL2 tuvali bu resimleri slaytların hareket ettiği karede kırarak çizer ve kırılma camın iç ucunda, sayfayla buluştuğu yerde tam olarak sıfırdır. Bulanıklık ve sönme camın üstünde durur; kırılan slaytlar da düz olanlar gibi bulanıklaşıp söner, kırılmanın ve renklerin bir kısmını da yanlarında götürür: daha dar ve daha az bulanık bir uç (`fade={{ edge: \'3rem\', blur: 6 }}`) camın daha çoğunu gösterir, `fade={false}` ise camı tek başına bırakır. WebGL2 yoksa ve tarayıcı camın bağlamını geri aldığı sürece (tarayıcı onu geri verince cam yeniden kurulup çizilir) uçlar yalnızca bulanıklaşıp söner. Bir slaydın resmi; boyutu, metni ya da tema değiştiğinde ve içindeki bir görsel geldiğinde yeniden alınır; içinde başka türlü değişenler (bir hover durumu, bir video) camın altında görünmez.',
         ),
       },
-      h('Examples', 'Örnekler'),
-      { type: 'demo', id: 'glass-carousel-vertical', title: t('Vertical', 'Dikey') },
       {
         type: 'p',
         text: t(
           '`orientation="vertical"` stands the carousel up: a column of slides that scrolls up and down, the neighbours above and below, and the ends (`fade`, `bend`) at the top and the bottom. A column has no height of its own, so the carousel is as tall as `height` says (`32rem` unless you say; `100%` fills what you put it in), `slideSize` is a slide\'s height (`min(60cqh, 308px)`: `cqh` is a share of the carousel\'s height) and a slide is as wide as the column, so the carousel\'s own width is what you set (`max-w-*`). `GlassCarouselControls` becomes two columns at the middle of the carousel\'s height, what is in one as near the next as in the row under a horizontal carousel: play over the dots (one under the other, with a bar that fills downwards) at the slides\' start, and up over down at their end (the buttons are 32 px in a carousel under 420 px tall or under 340 px wide, where two columns of 48 px would leave the slides too little room). They arrive as the row does: one body of glass from below, the play button then budding off the pill\'s top and the up button off the down one\'s. The glass above casts its shadow on the one below. Write its children and it is one such column, on the side you write it on: before `GlassCarouselSlides` at their start, after them at their end. Up and Down move a slide. On a touch screen a vertical carousel takes the swipe that would scroll the page, so leave room beside it to scroll the page by.',
           '`orientation="vertical"` carousel\'i ayağa kaldırır: yukarı aşağı kayan bir slayt sütunu, üstte ve altta bekleyen komşular, uçlar da (`fade`, `bend`) üstte ve altta. Bir sütunun kendi yüksekliği yoktur; bu yüzden carousel `height` ne diyorsa o kadar uzundur (sen söylemezsen `32rem`; `100%` içine konduğu yeri doldurur), `slideSize` bir slaydın yüksekliğidir (`min(60cqh, 308px)`: `cqh` carousel\'in yüksekliğinin bir payıdır) ve slayt sütun kadar geniştir, yani carousel\'in genişliğini sen verirsin (`max-w-*`). `GlassCarouselControls` carousel\'in yüksekliğinin ortasında duran iki sütun olur, içindekiler yatay carousel\'in altındaki satırdaki kadar yakın: slaytların başında oynat ve altında noktalar (alt alta, çubuğu aşağı doğru dolar), sonunda yukarı ve altında aşağı (butonlar 420 px\'ten kısa ya da 340 px\'ten dar bir carousel\'de 32 px\'tir; orada 48 px\'lik iki sütun slaytlara çok az yer bırakırdı). Satırdaki gibi gelirler: aşağıdan tek bir cam gövde, sonra oynat butonu hapın tepesinden, yukarı butonu da aşağı butonunun tepesinden kopar. Üstteki camın gölgesi alttakinin üstüne düşer. Çocuklarını kendin yazarsan böyle tek bir sütun olur, yazdığın tarafta: `GlassCarouselSlides`\'tan önce yazılırsa başında, sonra yazılırsa sonunda. Yukarı ve Aşağı tuşları bir slayt ilerletir. Dokunmatik ekranda dikey bir carousel sayfayı kaydıracak hareketi kendine alır; yanında sayfayı tutacak yer bırak.',
+        ),
+      },
+      h('Examples', 'Örnekler'),
+      { type: 'demo', id: 'glass-carousel-basic', title: t('Horizontal', 'Yatay') },
+      {
+        type: 'p',
+        text: t(
+          'Without `orientation` the carousel is a row: the slides scroll sideways, the neighbours wait at the two sides, and `GlassCarouselControls` is the row under them. Left and Right move a slide.',
+          '`orientation` verilmezse carousel bir sıradır: slaytlar yana kayar, komşular iki yanda bekler ve `GlassCarouselControls` altlarındaki satırdır. Sol ve Sağ tuşları bir slayt ilerletir.',
         ),
       },
       h('API reference', 'API referansı'),
@@ -3483,6 +3490,37 @@ export type Release = {
 export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed']
 
 const EVERY_RELEASE: Release[] = [
+  {
+    version: '3.4.17',
+    date: '2026-12-12',
+    title: t('Carousel: smooth on a phone, and its last slide comes to the middle.', 'Carousel: telefonda akıcı, son slaydı da ortaya geliyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        page: 'carousel',
+        text: t(
+          'In Safari on an iPhone the last slide of a horizontal Carousel stopped at the window\'s edge and not in its middle. WebKit sized the row by what its slides hold and not by their size, so the room after the last one was lost; a slide now says its size as a width too.',
+          'iPhone\'da Safari\'de yatay bir Carousel\'in son slaydı pencerenin ortasında değil kenarında duruyordu. WebKit sırayı slaytların boyutuna göre değil içlerindekine göre ölçüyordu, bu yüzden sonuncudan sonraki boşluk kayboluyordu; slayt artık boyutunu genişlik olarak da söylüyor.',
+        ),
+      },
+      {
+        kind: 'fixed',
+        page: 'carousel',
+        text: t(
+          'On a touch screen the glass on the ends (`bend`) showed the slides a frame or two behind while the row was dragged: doubled pictures and a jump at the ends. A phone scrolls the row faster than the glass can be drawn, so on a touch screen the ends are now left plain; with a mouse or a trackpad nothing has changed.',
+          'Dokunmatik ekranda uçlardaki cam (`bend`), sıra sürüklenirken slaytları bir iki kare geriden gösteriyordu: çift görüntü ve uçlarda sıçrama. Telefon sırayı camın çizilebildiğinden hızlı kaydırıyor; bu yüzden dokunmatik ekranda uçlar artık yalın bırakılıyor. Fare ya da izleme dörtgeniyle hiçbir şey değişmedi.',
+        ),
+      },
+      {
+        kind: 'improved',
+        page: 'carousel',
+        text: t(
+          'The Carousel page opens with the vertical carousel, and the horizontal one is its example.',
+          'Carousel sayfası dikey carousel ile açılıyor; yatay olan artık örneği.',
+        ),
+      },
+    ],
+  },
   {
     version: '3.4.16',
     date: '2026-12-12',
