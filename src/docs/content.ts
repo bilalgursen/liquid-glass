@@ -3484,6 +3484,29 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '3.4.13',
+    date: '2026-12-12',
+    title: t('On a phone the frameworks stand in the page\'s own grid.', 'Telefonda framework\'ler sayfanın kendi ızgarasında duruyor.'),
+    changes: [
+      {
+        kind: 'improved',
+        page: 'installation',
+        text: t(
+          'On a phone the frameworks on the Installation page now stand in the grid the landing page shows them in: React on a row of its own, the others two to a row, from rail to rail, with lines as thin as the rails and a rivet where the first and the last line meet them. The row of five of 3.4.12 made them too small to read. On a wider screen the row of five stays, each framework now in the middle of its column.',
+          'Telefonda Kurulum sayfasındaki framework\'ler artık ana sayfadaki ızgarada duruyor: React kendi satırında, diğerleri ikişer ikişer, raydan raya; çizgileri raylar kadar ince, ilk ve son çizginin raylara değdiği yerde birer perçin var. 3.4.12\'nin beşli satırı onları okunmayacak kadar küçültüyordu. Geniş ekranda beşli satır duruyor, her framework artık sütununun ortasında.',
+        ),
+      },
+      {
+        kind: 'fixed',
+        page: 'input',
+        text: t(
+          'In the first example Subscribe goes under the field wherever the two do not fit side by side, not only on a phone: the example now asks its own width (`@container`), not the screen\'s. In a narrow column, such as its tile on the docs index, the field was squeezed to a few letters beside the button.',
+          'İlk örnekte Subscribe, ikisinin yan yana sığmadığı her yerde alanın altına iniyor, yalnızca telefonda değil: örnek artık ekranın değil kendi genişliğine bakıyor (`@container`). Dar bir sütunda, örneğin doküman girişindeki karosunda, alan butonun yanında birkaç harfe sıkışıyordu.',
+        ),
+      },
+    ],
+  },
+  {
     version: '3.4.12',
     date: '2026-12-12',
     title: t('A button\'s shadow no longer jumps as a pull begins.', 'Bir butonun gölgesi çekme başlarken artık sıçramıyor.'),

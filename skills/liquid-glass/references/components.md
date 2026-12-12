@@ -3365,7 +3365,8 @@ const fade = (col: number, row: number) => {
 // Press Subscribe with the field empty, or with "hollis": the Field shakes and the message rises
 // in under it, then goes up and out two seconds later. The field has no clear button here
 // (`clearable={false}`): Subscribe beside it is the one thing to press.
-// On a phone the button goes under the field, in the middle and as wide as its word, and moves
+// Where there is no room for the two side by side (a phone, a narrow column: the demo asks its
+// own width, `@container`, not the screen's) the button goes under the field, in the middle and as wide as its word, and moves
 // down out of the message's way while it shows (`onShownChange`); the glass is told it moves (`followGlass`).
 // The button is tinted glass in Apple's system blue, the one colour on the page.
 // Behind it, only the Press demo's fine grid on the page's own colour, centred on the field (it
@@ -3393,18 +3394,18 @@ export default function Demo() {
     if (slot.current) followGlass(slot.current)
   }, [room])
   return (
-    <div className="relative isolate flex h-[24rem] w-full max-w-xl items-center justify-center">
-      {/* The field and its button on one row, the same height (both `lg`, 48 px) (one under the other on a phone). The
+    <div className="@container relative isolate flex h-[24rem] w-full max-w-xl items-center justify-center">
+      {/* The field and its button on one row, the same height (both `lg`, 48 px) (one under the other where it is narrow). The
           label above the field and the message below it are placed off its edges, so the row is
           laid out by the two alone. */}
       <form
-        className="flex w-full max-w-md flex-col gap-2 sm:flex-row sm:items-center"
+        className="flex w-full max-w-md flex-col gap-2 @md:flex-row @md:items-center"
         onSubmit={(event) => {
           event.preventDefault()
           setSubscribed(String(new FormData(event.currentTarget).get('email')))
         }}
       >
-        <div className="relative min-w-0 sm:flex-1">
+        <div className="relative min-w-0 @md:flex-1">
           <Grid />
           {/* Relative: the label and the message are placed off the Field, which is what shakes. */}
           <Field name="email" className="relative">
@@ -3431,10 +3432,10 @@ export default function Demo() {
           </Field>
         </div>
         {/* Moved by a transform, so the field above it stays where it is: down by the message's
-            height and its gaps (12 + 32 px) while one shows, on a phone only. */}
+            height and its gaps (12 + 32 px) while one shows, only where it stands under the field. */}
         <div
           ref={slot}
-          className={`max-sm:self-center transition-transform duration-[250ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${room ? 'max-sm:translate-y-11' : ''}`}
+          className={`@max-md:self-center transition-transform duration-[250ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${room ? '@max-md:translate-y-11' : ''}`}
         >
           <GlassButton type="submit" size="lg" material="tinted" className="bg-[#007AFF] text-white dark:bg-[#0A84FF]">
             {subscribed ? 'Subscribed' : 'Subscribe'}
