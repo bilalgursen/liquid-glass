@@ -1,33 +1,30 @@
-// glass-wave — a wave of colour that carries one view of an element into the next: Sweep, inside
-// one card instead of over the whole page.
+// wave — a wave of colour that carries one view of an element into the next.
 //
 // The look is Jakub Antalik's Distortion Waves (libraries.dev/waves, MIT): its timeline and its
-// shader are his files, taken whole (glass-wave-model.ts, glass-wave-renderer.ts), the ones
-// glass-sweep.ts turns a whole page behind. This is the driver for one element with two views, as
-// his package has it. What is written here is the part his package does with a picture made by the
-// browser (the element laid out again inside an SVG, then decoded): this one takes its two pictures
-// with the kit's own `drawDom`, which paints the DOM into a canvas in the same task, so there is
-// nothing to wait for and no hand-over to time. The rest follows his controller: a clear canvas
-// lies over the element and owns only the pixels the wave changes, the element shows its first
-// view until the front has left the area and the second from then on, and the canvas lets go over
-// a short fade. On a light element it takes his look for a light surface (`appearance`).
+// shader are his files, taken whole into the kit (glass-wave-model.ts, glass-wave-renderer.ts),
+// where Sweep turns a whole page behind them. This is the lab's own driver, for one element with
+// two views, as his package has it. What is written here is the part his
+// package does with a picture made by the browser (the element laid out again inside an SVG, then
+// decoded): this one takes its two pictures with the kit's own `drawDom`, which paints the DOM into
+// a canvas in the same task, so there is nothing to wait for and no hand-over to time. The rest
+// follows his controller: a clear canvas lies over the element and owns only the pixels the wave
+// changes, the element shows its first view until the front has left the area and the second from
+// then on, and the canvas lets go over a short fade.
 //
 //   const wave = createWave(root, { content, revealed })
-//   wave.play({ source: button })       // the wave leaves from `source` and ends on `revealed`
+//   wave.play({ source: token })        // the wave leaves from `source` and ends on `revealed`
 //   wave.reset()                        // the first view again, at once
 //
 // `root` is a positioned box that clips to its corners; `content` and `revealed` lie on top of
 // each other inside it. Anything marked `data-wave-skip` (a button laid over the canvas) is left
-// out of the pictures and is never bent. With reduced motion, or without WebGL2, the second view
-// fades in and nothing moves. A context of its own, made on the first play; `destroy()` gives it back.
-// It is tried out on a card in /wave-lab.
+// out of the pictures and is never bent.
 
-import { drawDom } from './dom-snapshot'
+import { drawDom } from '@/components/liquid-glass/dom-snapshot'
 
-import { defaultStyle, duration, lightSinglePalette, lightStyle, makeParticles, newFront, PALETTES, particleAt, rimLumps, singlePalette, hexToRgb, smooth, waveFront } from './glass-wave-model'
-import type { Front, Palette, PaletteName, Particle, Rect, Spot, WaveStyle, WaveType } from './glass-wave-model'
-import { WaveRenderer } from './glass-wave-renderer'
-import type { DotBuffer, ScreenSlot } from './glass-wave-renderer'
+import { defaultStyle, duration, lightSinglePalette, lightStyle, makeParticles, newFront, PALETTES, particleAt, rimLumps, singlePalette, hexToRgb, smooth, waveFront } from '@/components/liquid-glass/glass-wave-model'
+import type { Front, Palette, PaletteName, Particle, Rect, Spot, WaveStyle, WaveType } from '@/components/liquid-glass/glass-wave-model'
+import { WaveRenderer } from '@/components/liquid-glass/glass-wave-renderer'
+import type { DotBuffer, ScreenSlot } from '@/components/liquid-glass/glass-wave-renderer'
 
 export type { Palette, PaletteName, Rect, WaveStyle, WaveType }
 export { defaultStyle, duration, PALETTES }

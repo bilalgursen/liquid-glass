@@ -1,12 +1,12 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
-import { createWave, defaultStyle, PALETTES } from '@/components/liquid-glass/glass-wave'
-import type { PaletteName, Wave, WaveStyle, WaveType } from '@/components/liquid-glass/glass-wave'
+import { createWave, defaultStyle, PALETTES } from '@/site/wave/wave'
+import type { PaletteName, Wave, WaveStyle, WaveType } from '@/site/wave/wave'
 
 // Development only (a 404 in production): the wave of libraries.dev/waves, tried on this site.
 // The timeline and the shader are that package's own files (glass-wave-model.ts and
-// glass-wave-renderer.ts in the kit, MIT); the pictures of the two views are taken with the kit's `drawDom` (src/components/liquid-glass/glass-wave.ts).
+// glass-wave-renderer.ts in the kit, MIT); the pictures of the two views are taken with the kit's `drawDom` (src/site/wave/wave.ts).
 // The card is the one of that page's "Center" example, box for box, so that a recording of this
 // page can be laid over a recording of that one, frame by frame. "Copy values" gives the type,
 // the palette and every number that differs from the type's defaults.

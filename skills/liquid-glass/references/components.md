@@ -4676,10 +4676,12 @@ Source: https://liquidglass.onemorethink.dev/docs/date-reel
 ```tsx
 import { HugeiconsIcon } from '@hugeicons/react'
 import { ArrowUp02Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { GlassActionButton } from '@/components/liquid-glass'
-import { createWave, type Wave } from '@/components/liquid-glass/glass-wave'
+
+// The wave's four colours, from the back of it to its front: deep, vivid, light, pale.
+const GREEN = ['#009646', '#35ba00', '#8ceb5a', '#c4ff78']
 
 const COLS = 13
 const ROWS = 7
@@ -4691,107 +4693,64 @@ const fade = (col: number, row: number) => {
 }
 
 // Press it: the button runs the payment and lands its success (the glass swells and turns green,
-// a check draws itself in); then a wave of colour gathers on the bottom edge of the stage and
-// crosses it, and the second view is there behind it. Only this stage turns: the page around it
-// stays as it is.
-// This is `createWave` of glass-wave.ts, the wave of Sweep inside one element. The stage holds two
-// views on top of each other, `content` and `revealed`; `play` carries the first into the second,
-// leaving from `source` (a box on the bottom edge), and `reset` shows the first again.
-// The button lies over both views in a layer marked `data-wave-skip`: it is left out of the
-// wave's pictures, so it is never bent. Its own action is the wait (a timer stands in for the
-// request here), and the wave leaves when it is done.
-// `type: 'vertical'` is a front from the source's side; `'center'` is a ring out of the source.
-// `palette` is one of the wave's own (`green` here), one colour, or your own.
-// The stage's own colour decides the wave's look: fainter and darker on a light one.
-// Where nothing can play (reduced motion, no WebGL2) the second view fades in.
-// Behind each view, only the Press demo's fine grid, centred on the button: plain DOM, every cell
-// draws its own top and left line, fainter towards the edge. It is part of the view, so it bends.
-function Grid() {
-  return (
-    <div aria-hidden className="absolute top-1/2 left-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(13,40px)]">
-      {Array.from({ length: COLS * ROWS }, (_, i) => (
-        <span key={i} className="relative size-10" style={{ opacity: fade(i % COLS, Math.floor(i / COLS)) }}>
-          <span className="absolute inset-x-0 top-0 h-px bg-black/10 dark:bg-white/10" />
-          <span className="absolute inset-y-0 left-0 w-px bg-black/10 dark:bg-white/10" />
-        </span>
-      ))}
-    </div>
-  )
-}
-
-// A view fills the stage and is opaque: the stage's own colour, the grid, and its text above and
-// below the room the button takes.
-const VIEW = 'relative isolate col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col items-center justify-center gap-6 bg-[#ececee] text-center dark:bg-[#121315]'
-
+// a check draws itself in); then a wave of colour gathers on the bottom edge of the screen and
+// crosses it, with the next page behind it.
+// The button is a GlassActionButton with `sweep`: its own action is the work the page waits on (a
+// timer stands in for the request here) and `change` is what turns the page. It runs inside a
+// view transition, so the new page has to be there when it returns: the button flushes the update.
+// `from: 'bottom'` is a wave from the bottom of the screen; `'center'` is a ring out of the button,
+// with the page leaning in towards it first.
+// `colors` makes the wave green, as the button turns: that green is the button's own class, read
+// from its `data-state`. `icon` is the droplet's arrow, pointing up here.
+// The button takes no second press until the turn is over: the sweep sees to that. Where nothing
+// can play (reduced motion, no WebGL, no view transitions) the page just turns.
+// Behind the button, only the Press demo's fine grid on the page's own colour, centred on it:
+// plain DOM, every cell draws its own top and left line, fainter towards the edge.
 export default function Demo() {
-  const stage = useRef<HTMLDivElement>(null)
-  const content = useRef<HTMLDivElement>(null)
-  const revealed = useRef<HTMLDivElement>(null)
-  const source = useRef<HTMLSpanElement>(null)
-  const wave = useRef<Wave | null>(null)
+  const [paid, setPaid] = useState(false)
   // Changed to hand the button back: its droplet splits off again and the label morphs back.
   const [order, setOrder] = useState(0)
-
-  useEffect(() => {
-    if (!stage.current || !content.current || !revealed.current) return
-    const made = createWave(stage.current, { content: content.current, revealed: revealed.current })
-    wave.current = made
-    return () => {
-      made.destroy()
-      wave.current = null
-    }
-  }, [])
-
-  const pay = () =>
-    new Promise<void>((done) => setTimeout(done, 600)).then(() => {
-      wave.current?.play({ source: source.current, type: 'vertical', palette: 'green' })
-    })
-
   return (
-    // The whole stage is the wave's element (`data-bleed="all"`: the site's stages drop their padding for it).
-    <div ref={stage} data-bleed="all" className="relative isolate grid min-h-[26rem] w-full self-stretch overflow-hidden">
-      <div ref={content} className={VIEW}>
-        <Grid />
-        <p className="flex h-10 items-end text-4xl font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white">$48.00</p>
-        <span className="h-12" />
-        <p className="h-10 text-sm text-neutral-600 dark:text-neutral-400">Two tickets, Friday at 20:00</p>
+    <div className="relative isolate flex h-[22rem] w-full max-w-xl flex-col items-center justify-center gap-6 text-center">
+      <div aria-hidden className="absolute top-1/2 left-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(13,40px)]">
+        {Array.from({ length: COLS * ROWS }, (_, i) => (
+          <span key={i} className="relative size-10" style={{ opacity: fade(i % COLS, Math.floor(i / COLS)) }}>
+            <span className="absolute inset-x-0 top-0 h-px bg-black/10 dark:bg-white/10" />
+            <span className="absolute inset-y-0 left-0 w-px bg-black/10 dark:bg-white/10" />
+          </span>
+        ))}
       </div>
-      <div ref={revealed} className={VIEW}>
-        <Grid />
-        <p className="flex h-10 items-end text-4xl font-semibold tracking-tight text-neutral-900 dark:text-white">Paid</p>
-        <span className="h-12" />
-        <p className="h-10 text-sm text-neutral-600 dark:text-neutral-400">
+      {/* As tall above the button as below it, so the button stays in the middle of the grid. */}
+      <p className="flex h-10 items-end text-4xl font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white">{paid ? 'Paid' : '$48.00'}</p>
+      <GlassActionButton
+        resetKey={order}
+        size="lg"
+        material="tinted"
+        className="bg-neutral-900 text-white transition-colors duration-300 data-[state=success]:bg-[#30d158] data-[state=success]:text-neutral-950 dark:bg-white dark:text-neutral-900 dark:data-[state=success]:bg-[#30d158] dark:data-[state=success]:text-neutral-950"
+        pendingLabel="Paying"
+        successLabel="Paid"
+        onAction={() => new Promise((done) => setTimeout(done, 600))}
+        icon={<HugeiconsIcon icon={ArrowUp02Icon} strokeWidth={2} />}
+        sweep={{ from: 'bottom', colors: GREEN, change: () => setPaid(true) }}
+      >
+        Pay now
+      </GlassActionButton>
+      <p className="h-10 text-sm text-neutral-600 dark:text-neutral-400">
+        {paid ? (
           <button
             type="button"
             onClick={() => {
-              wave.current?.reset()
+              setPaid(false)
               setOrder((n) => n + 1)
             }}
             className="cursor-pointer underline underline-offset-4 hover:text-neutral-900 dark:hover:text-white"
           >
             Back to the order
           </button>
-        </p>
-      </div>
-      {/* Over the wave, and left out of its pictures: the button is never bent. */}
-      <div data-wave-skip="" className="pointer-events-none relative z-2 col-start-1 row-start-1 flex min-h-0 min-w-0 items-center justify-center">
-        {/* Where the wave leaves from: a box on the bottom edge, half of it below. */}
-        <span ref={source} aria-hidden className="absolute inset-x-12 -bottom-5 h-10" />
-        <div className="pointer-events-auto">
-          <GlassActionButton
-            resetKey={order}
-            size="lg"
-            material="tinted"
-            className="bg-neutral-900 text-white transition-colors duration-300 data-[state=success]:bg-[#30d158] data-[state=success]:text-neutral-950 dark:bg-white dark:text-neutral-900 dark:data-[state=success]:bg-[#30d158] dark:data-[state=success]:text-neutral-950"
-            pendingLabel="Paying"
-            successLabel="Paid"
-            onAction={pay}
-            icon={<HugeiconsIcon icon={ArrowUp02Icon} strokeWidth={2} />}
-          >
-            Pay now
-          </GlassActionButton>
-        </div>
-      </div>
+        ) : (
+          'Two tickets, Friday at 20:00'
+        )}
+      </p>
     </div>
   )
 }
@@ -5010,21 +4969,6 @@ const open = () => {
 <div ref={slide} data-sweep-keep="" className="rounded-[80px] px-8 pt-3 pb-16">
   <GlassSlideToConfirm onConfirm={open}>Slide to open</GlassSlideToConfirm>
 </div>
-```
-
-## Inside one card
-
-The example at the top of this page turns its own stage, not the page: that is `createWave` of `glass-wave.ts`, the same wave inside one element. The element holds two views on top of each other, `content` and `revealed`; `play` carries the first into the second, leaving from `source` (an element inside it, or a box in its own CSS px), and `reset` shows the first again. `type` is `center` (a ring out of the source), `vertical` or `horizontal` (a front from the source's side); `palette` is one of the wave's own by name (`colorful`, `green`, …), one colour as `#RRGGBB`, or the colours themselves; `tune` takes any of the wave's numbers. The element's own colour decides the look, as on a page (`appearance` says it yourself). Anything marked `data-wave-skip` is left out of the wave's pictures: a button laid over the two views is never bent. No view transition is involved, so it plays wherever there is WebGL2; with reduced motion, or without it, the second view fades in. Call `destroy()` when the element goes.
-
-```tsx
-import { createWave } from '@/components/liquid-glass/glass-wave'
-
-// card: a positioned box that clips to its corners. content and revealed lie in the same place inside it.
-const wave = createWave(card, { content, revealed })
-
-wave.play({ source: button, type: 'vertical', palette: 'green' })   // the first view into the second
-wave.reset()                                                         // the first view again
-wave.destroy()                                                       // when the card goes
 ```
 
 ## The numbers
