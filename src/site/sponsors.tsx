@@ -52,7 +52,10 @@ function ThriveOnDevLogo(props: ComponentProps<'svg'>) {
   )
 }
 
-/** Companies, in the order they joined; the tier decides where each one stands. */
+/**
+ * Companies, in the order they joined; the tier decides where each one stands.
+ * ThriveOnDev joined at Gold when Gold was $50 a month and keeps Gold at that price.
+ */
 export const SPONSORS: Sponsor[] = [
   { name: 'ThriveOnDev', url: 'https://thriveondev.com', tier: 'gold', logo: ThriveOnDevLogo },
 ]

@@ -10,7 +10,7 @@ Glass components for React, drawn in WebGL2, with behaviour from UI SDK. Each is
 npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/liquid-glass.json
 ```
 
-or copy `src/components/liquid-glass/` into your project as `components/liquid-glass/`. Requirements: React 19, Tailwind CSS v4, an `@/` alias.
+or copy `src/components/liquid-glass/` into your project as `components/liquid-glass/`. Requirements: React 19, Tailwind CSS v4, an `@/` alias. Vue, Svelte, Solid and Angular are coming soon.
 
 ```tsx
 import { GlassButton } from '@/components/liquid-glass'
@@ -40,8 +40,8 @@ One verb each. Nothing overlaps, so picking one takes a second.
 | Part | `GlassAccordion` | Block of glass tiles that part to let one open: the tile steps away, its corners round, and its height springs open a little past its size while the answer clears from a blur. One or several open. Needs `@ui-sdk/core` and `@ui-sdk/react`. |
 | Arrive | `GlassToaster` | Toasts of frosted glass. The page leans in towards the place where one is about to stand, it comes up out of it, and a ripple runs out as the page lets go. They pile up behind the newest; a press opens the pile into a list under a header of glass buttons that shows less or clears it, and each is swiped away. `toast()` from anywhere, types, promises, actions. Needs `@ui-sdk/core` and `@ui-sdk/react`. |
 | Spin | `GlassDateReel` | Date and time picker of wheels that turn like a drum: flick one and it glides on and lands on an entry; drag one past its end and it stretches and comes back. Every wheel is a segment of UI SDK's Date Input, so the keyboard, typing and the form work as in any date field. Needs `@ui-sdk/core` and `@ui-sdk/react`. |
-| Schedule | `GlassCalendar` | Expandable week/month calendar on frosted liquid glass: starts as a 7-day week strip and expands smoothly into a month card on the engine's frame, with a spring-driven liquid selection droplet and optional per-day status dots. Needs `@ui-sdk/core` and `@ui-sdk/react`. |
-| Turn | `sweepPage` | A whole page that turns behind a band of colour: the page leans in towards where the band will come from while the work runs and is struck as the band leaves, and the next page is there behind it. You choose where the band comes from and its four colours. A function, not a component; no packages. |
+| Schedule | `GlassCalendar` | Expandable week/month calendar on frosted liquid glass: starts as a 7-day week strip and expands smoothly into a month card on the engine's frame, with a persistent 2D WebGL2 magnifying glass selection lens, `GlassDropdownMenu` month/year pickers, and optional per-day status dots. Needs `@ui-sdk/core` and `@ui-sdk/react`. |
+| Turn | `sweepPage` | A whole page that turns behind a wave of colour: when the work is done the page is drawn a little towards where the wave will leave from, the wave crosses the screen, and the next page is there behind it. You choose where the band comes from and its four colours. A function, not a component; no packages. |
 | Slide | `RangeSlider` | Range slider whose glass pill opens into a wide lens that bends the track while it is held. Needs `@ui-sdk/core` and `@ui-sdk/react`. |
 | Flip | `Switch` | On/off switch whose knob swells into clear glass as it crosses the track. Needs `@ui-sdk/core` and `@ui-sdk/react`. |
 | Tick | `Checkbox` | Checkbox under a cap of clear glass, at rest too. Needs `@ui-sdk/core` and `@ui-sdk/react`. |

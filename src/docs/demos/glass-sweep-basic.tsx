@@ -16,9 +16,9 @@ const fade = (col: number, row: number) => {
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
-// Press it: the page leans in towards the button while the payment runs and is struck further in
-// when it is done; the button lands its success (the glass swells and turns green, a check draws
-// itself in) and a wave of colour opens from under it over the whole screen, with the next page
+// Press it: the page waits as it is while the payment runs; when it is done the button lands its
+// success (the glass swells and turns green, a check draws itself in), the page is drawn a little
+// towards it and a wave of colour opens from under it over the whole screen, with the next page
 // behind it.
 // The button is a GlassActionButton with `sweep`: its own action is the work the page waits on (a
 // timer stands in for the request here) and `change` is what turns the page. It runs inside a

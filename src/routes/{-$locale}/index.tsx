@@ -6,6 +6,7 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { GlassSlideToConfirm } from '@/components/liquid-glass'
 import { CATALOG } from '@/docs/content'
 import { FrameSection, column } from '#/site/chrome'
+import { Frameworks } from '#/site/frameworks'
 import { CodeBlock, InstallCommand } from '#/site/code'
 import { DocLink } from '#/site/links'
 import { SWEEP, pullPage, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'
@@ -170,6 +171,11 @@ function Home() {
             </Link>
           </li>
         </ul>
+      </FrameSection>
+
+      {/* ── The frameworks it is for, a cell each: the one that is here, and the ones on their way. ── */}
+      <FrameSection>
+        <Frameworks locale={locale} cells />
       </FrameSection>
 
       {/* ── Facts: three numbers and a lot of air ── */}

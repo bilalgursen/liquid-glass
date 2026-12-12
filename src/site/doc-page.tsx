@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { GitHubMark, Inline, Stage, column } from './chrome'
 import { CodeBlock, InstallCommand } from './code'
 import { ComponentGrid } from './component-grid'
+import { FrameworkRows, Frameworks } from './frameworks'
 import { REPO_URL, SITE_ORIGIN, alternateLinks, localeFromParam, localeParam, localizedPath, shareMeta, type L, type Locale } from './i18n'
 import { DocLink, exactActive } from './links'
 import { BadgePill, ComponentNews, WhatsNewCard } from './release'
@@ -67,6 +68,7 @@ export function DocsSidebar({ locale }: { locale: Locale }) {
   return (
     <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-[248px] shrink-0 flex-col py-8 pr-4 pl-4 lg:flex">
       <nav aria-label={UI[locale].nav.docs} className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto overscroll-contain text-ui [scrollbar-width:thin]">
+        <FrameworkRows locale={locale} />
         {GROUPS.map((g) => (
           <div key={g.id} className="flex flex-col gap-0.5">
             <p className="pb-2 pl-3 text-caption font-medium text-muted-foreground">{g.title[locale]}</p>
@@ -317,6 +319,8 @@ function BlockView({ block, locale }: { block: Block; locale: Locale }) {
       return <PropsTable rows={block.rows} locale={locale} />
     case 'index':
       return <ComponentGrid locale={locale} />
+    case 'frameworks':
+      return <Frameworks locale={locale} />
   }
 }
 
@@ -334,7 +338,7 @@ const EXAMPLES_SHOWN: Record<string, 'all' | string[]> = {
   'slide-to-confirm': 'all',
   tabs: ['glass-tabs-vertical'],
   button: ['glass-button-props'],
-  carousel: ['glass-carousel-vertical'],
+  carousel: ['glass-carousel-basic'],
 }
 
 /** Drops each Examples section (or all of it but the demos its page shows): its heading and everything up to the next one. */
