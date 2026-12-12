@@ -673,6 +673,14 @@ export class WaveRenderer {
     const key = `${w}x${h}`
     let t = this.scratches.get(key)
     if (!t) {
+      // Only the near and far blurs need scratch space. Do not retain every viewport size.
+      if (this.scratches.size >= 2) {
+        const oldest = this.scratches.entries().next().value
+        if (oldest) {
+          this.drop(oldest[1])
+          this.scratches.delete(oldest[0])
+        }
+      }
       t = this.target(w, h)
       this.scratches.set(key, t)
     }
@@ -702,7 +710,7 @@ export class WaveRenderer {
     } else {
       gl.bindTexture(gl.TEXTURE_2D, s.sharp)
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source)
       gl.generateMipmap(gl.TEXTURE_2D)
     }
     s.near = this.blurred(s.sharp, s.w, s.h, NEAR, s.near)

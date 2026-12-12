@@ -286,6 +286,10 @@ let running: Run | null = null
 
 const ease = (t: number) => t * t * (3 - 2 * t)
 
+/** Budget the temporary page pictures, not the live DOM or individual glass controls. */
+export const sweepScale = (width: number, height: number) =>
+  Math.min(1.25, devicePixelRatio || 1, Math.sqrt(720_000 / (width * height)))
+
 export type GatherOptions = {
   /** The length the field is measured by, in CSS px (default 420): the page leans most 0.45 × this from the point, and is left alone past 1.15 × this. */
   span?: number
@@ -337,7 +341,7 @@ function play(
   const w = right - left
   const h = bottom - top
   if (w < 8 || h < 8) return null
-  const dpr = Math.min(2, devicePixelRatio || 1)
+  const dpr = fixed ? sweepScale(w, h) : Math.min(2, devicePixelRatio || 1)
 
   // The page takes over from where the last gather had it.
   const from = running?.gather ?? 0
@@ -367,10 +371,13 @@ function play(
       const box = target.getBoundingClientRect()
       return box.width > 0 && box.height > 0 && box.right > left && box.left < right && box.bottom > top && box.top < bottom
     })
-  picture.width = Math.round(w * dpr)
-  picture.height = Math.round(h * dpr)
-  canvas.width = picture.width
-  canvas.height = picture.height
+  // Assigning even the same dimensions discards the buffers prepared by warmLean.
+  const pw = Math.max(1, Math.round(w * dpr))
+  const ph = Math.max(1, Math.round(h * dpr))
+  if (picture.width !== pw) picture.width = pw
+  if (picture.height !== ph) picture.height = ph
+  if (canvas.width !== pw) canvas.width = pw
+  if (canvas.height !== ph) canvas.height = ph
   canvas.style.left = `${left}px`
   canvas.style.top = `${top}px`
   canvas.style.width = `${w}px`
@@ -459,8 +466,8 @@ function play(
     if (!fixed?.()) {
       // What was missing from the picture has loaded (an icon drawn for the first time): it is taken again.
       if (stale) take()
-      // Something in the field moves by itself: the picture is taken again, RETAKE ms apart.
-      else if (now - takenAt >= RETAKE) {
+      // A sweep needs one outgoing picture. Standalone gathers still track live animations.
+      else if (!fixed && now - takenAt >= RETAKE) {
         takenAt = now
         if (moving()) take()
       }
@@ -555,7 +562,7 @@ export function gatherPage(point: { x: number; y: number }, options: GatherOptio
  */
 export function warmLean(point: { x: number; y: number }, options: GatherOptions = {}): void {
   if (running) return
-  play(point, options, () => null)?.end()
+  play(point, options, () => null, () => false)?.end()
 }
 
 /** The furthest a lean goes: twice the gather's own. Past 1 the page is drawn in harder than a gather draws it (a blow, before it is let go). */

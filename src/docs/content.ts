@@ -3399,7 +3399,7 @@ function turnTheme(next: 'light' | 'dark', button: Element) {
       {
         type: 'props',
         rows: [
-          { name: 'sweepPage(options)', type: '(options) => boolean', description: t('Turns the page behind a wave. Returns `false` when nothing plays (reduced motion, no WebGL, no view transitions, a hidden page, or a sweep already on the screen): `change` is not called then.', 'Sayfayı bir dalganın ardında çevirir. Hiçbir şey oynamadığında `false` döndürür (hareketi azalt, WebGL yok, görünüm geçişi yok, gizli sayfa ya da ekranda zaten bir dönüş var): o zaman `change` çağrılmaz.') },
+          { name: 'sweepPage(options)', type: '(options) => boolean', description: t('Turns the page behind a wave. Returns `false` when nothing plays (reduced motion, unavailable or software WebGL, no view transitions, a hidden page, or a sweep already on the screen): `change` is not called then.', 'Sayfayı bir dalganın ardında çevirir. Hiçbir şey oynamadığında `false` döndürür (hareketi azalt, WebGL yok veya yazılımla çalışıyor, görünüm geçişi yok, gizli sayfa ya da ekranda zaten bir dönüş var): o zaman `change` çağrılmaz.') },
           { name: 'work', type: 'Promise<unknown>', description: t('What the page waits on. It leans in for as long as this takes (`SWEEP.gather` ms at the least), and the wave leaves when it settles. If it rejects, the page is let go and nothing turns.', 'Sayfanın beklediği şey. Bu sürdükçe (en az `SWEEP.gather` ms) sayfa içe bükülür, sonuçlanınca dalga yola çıkar. Reddedilirse sayfa bırakılır ve hiçbir şey dönmez.') },
           { name: 'change', type: '() => unknown', description: t('Turns the page. It runs inside the view transition, so what it returns is waited for, 200 ms at most: a page that takes longer is not held under a still picture, and the wave runs over it once it is there.', 'Sayfayı çevirir. Görünüm geçişinin içinde çalışır; döndürdüğü şey en çok 200 ms beklenir: daha uzun süren bir sayfa donmuş bir resmin altında bekletilmez, dalga o geldiğinde üzerinden geçer.') },
           { name: 'from', type: "'top' | 'bottom' | 'left' | 'right' | 'center'", default: 'SWEEP.from (top)', description: t('Where the wave comes from: a side of the screen, or `center`, a ring that opens from `at`, from under the control.', 'Dalganın geldiği yer: ekranın bir kenarı ya da `center`, yani `at` noktasından, kontrolün altından açılan bir halka.') },
@@ -3460,6 +3460,21 @@ export type Release = {
 export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed']
 
 const EVERY_RELEASE: Release[] = [
+  {
+    version: '3.4.9',
+    date: '2026-12-12',
+    title: t('Lighter page transitions.', 'Daha hafif sayfa geçişleri.'),
+    changes: [
+      {
+        kind: 'improved',
+        page: 'sweep',
+        text: t(
+          'Sweep limits the resolution of its temporary pictures on large and high-density screens. On software renderers or when the lean repeatedly stalls, the page changes without the wave.',
+          'Sweep, büyük ve yüksek piksel yoğunluklu ekranlarda geçici görüntülerin çözünürlüğünü sınırlar. Yazılımla çizim yapıldığında veya sayfa art arda takıldığında geçiş dalga olmadan tamamlanır.',
+        ),
+      },
+    ],
+  },
   {
     version: '3.4.8',
     date: '2026-12-11',
