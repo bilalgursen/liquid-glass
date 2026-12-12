@@ -716,8 +716,9 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
   let css: Rect
   if (ring) css = over && over.width > 0 ? { x: over.left, y: over.top, w: over.width, h: over.height } : { x: px - 29 * k, y: py - 29 * k, w: 58 * k, h: 58 * k }
   else if (type === 'horizontal') {
-    const long = Math.min(H * 0.5, 240 * k)
-    css = { x: -20 * k, y: py - long / 2, w: 40 * k, h: long }
+    // From a side it leaves along the whole of that edge, top to bottom.
+    const long = H - 48 * k
+    css = { x: -20 * k, y: (H - long) / 2, w: 40 * k, h: long }
   } else {
     const long = Math.min(W - 48 * k, 345 * k)
     css = { x: px - long / 2, y: H - 20 * k, w: long, h: 40 * k }
