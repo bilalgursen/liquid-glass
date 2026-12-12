@@ -193,7 +193,7 @@ const ITEMS: RegistryItem[] = [
     name: 'sweep',
     title: 'sweepPage',
     description: 'Turn: a page that turns behind a wave of colour that bends and blurs it as it crosses the screen, from the side you choose and in your colours, while the page leans in towards where the wave will come from and is struck as it leaves (the page\'s gather and the wave\'s two files included). No packages.',
-    entries: [liquid('glass-sweep.ts')],
+    entries: [liquid('glass-sweep.ts'), liquid('glass-wave.ts')],
   },
 ]
 
@@ -3366,6 +3366,26 @@ const open = () => {
   <GlassSlideToConfirm onConfirm={open}>Slide to open</GlassSlideToConfirm>
 </div>`,
       },
+      h('Inside one card', 'Tek bir kartın içinde'),
+      {
+        type: 'p',
+        text: t(
+          'The example at the top of this page turns its own stage, not the page: that is `createWave` of `glass-wave.ts`, the same wave inside one element. The element holds two views on top of each other, `content` and `revealed`; `play` carries the first into the second, leaving from `source` (an element inside it, or a box in its own CSS px), and `reset` shows the first again. `type` is `center` (a ring out of the source), `vertical` or `horizontal` (a front from the source\'s side); `palette` is one of the wave\'s own by name (`colorful`, `green`, …), one colour as `#RRGGBB`, or the colours themselves; `tune` takes any of the wave\'s numbers. The element\'s own colour decides the look, as on a page (`appearance` says it yourself). Anything marked `data-wave-skip` is left out of the wave\'s pictures: a button laid over the two views is never bent. No view transition is involved, so it plays wherever there is WebGL2; with reduced motion, or without it, the second view fades in. Call `destroy()` when the element goes.',
+          'Bu sayfanın başındaki örnek sayfayı değil, yalnız kendi alanını çevirir: bu, `glass-wave.ts` içindeki `createWave`\'dir; aynı dalga, tek bir öğenin içinde. Öğe üst üste iki görünüm taşır, `content` ve `revealed`; `play` ilkini ikincisine taşır, `source`\'tan kalkarak (içindeki bir öğe ya da kendi CSS px\'inde bir kutu), `reset` de ilkini yeniden gösterir. `type`, `center` (kaynaktan çıkan bir halka), `vertical` ya da `horizontal`\'dır (kaynağın bulunduğu kenardan bir cephe); `palette`, dalganın kendi paletlerinden birinin adı (`colorful`, `green`, …), `#RRGGBB` olarak tek bir renk ya da renklerin kendisidir; `tune` dalganın sayılarından herhangi birini alır. Görünüme, sayfada olduğu gibi, öğenin kendi rengi karar verir (`appearance` ile kendin söyleyebilirsin). `data-wave-skip` ile işaretlenen her şey dalganın resimlerinin dışında kalır: iki görünümün üstüne konan bir buton hiç bükülmez. Görünüm geçişi kullanılmaz, yani WebGL2 olan her yerde oynar; hareketi azalt açıksa ya da WebGL2 yoksa ikinci görünüm belirerek gelir. Öğe gidince `destroy()` çağır.',
+        ),
+      },
+      {
+        type: 'code',
+        title: 'card.tsx',
+        code: `import { createWave } from '@/components/liquid-glass/glass-wave'
+
+// card: a positioned box that clips to its corners. content and revealed lie in the same place inside it.
+const wave = createWave(card, { content, revealed })
+
+wave.play({ source: button, type: 'vertical', palette: 'green' })   // the first view into the second
+wave.reset()                                                         // the first view again
+wave.destroy()                                                       // when the card goes`,
+      },
       h('The numbers', 'Sayılar'),
       {
         type: 'p',
@@ -3479,6 +3499,14 @@ const EVERY_RELEASE: Release[] = [
         text: t(
           'A wave that comes from an edge of the screen (`top`, `bottom`, `left`, `right`) now gathers before it leaves, as Distortion Waves does: for half a second the page is drawn towards that edge, light gathers on it and particles run in to it, and then the front leaves. That is its whole way in: the page is no longer leaned in and struck first, so the wave begins as soon as the work is done. From `left` or `right` it now leaves along the whole of that edge, top to bottom, where it used to leave from a part of it. A ring from under a control (`center`, Action Button, Slide to Confirm) keeps the lean and the blow and leaves at once, as before.',
           'Ekranın bir kenarından gelen dalga (`top`, `bottom`, `left`, `right`) artık kalkmadan önce toplanıyor, Distortion Waves\'teki gibi: yarım saniye boyunca sayfa o kenara doğru çekiliyor, ışık orada toplanıyor, parçacıklar oraya koşuyor, sonra cephe kalkıyor. Girişin tamamı bu: sayfa artık önce içe bükülüp vurulmuyor, dalga iş biter bitmez başlıyor. `left` ve `right` yönlerinde artık o kenarın tamamından, boydan boya kalkıyor; eskiden bir kısmından kalkıyordu. Bir kontrolün altından çıkan halka (`center`, Action Button, Slide to Confirm) bükülmeyi ve vuruşu koruyor, eskisi gibi hemen kalkıyor.',
+        ),
+      },
+      {
+        kind: 'new',
+        page: 'sweep',
+        text: t(
+          '`createWave` (`glass-wave.ts`): the wave inside one element. A card with two views turns behind it while the page around it stays as it is, with no view transition. It is the driver the wave was matched on against libraries.dev/waves, now in the kit, and the example at the top of the Sweep page uses it: Pay now turns only the stage it is shown on, from the bottom, in green.',
+          '`createWave` (`glass-wave.ts`): dalga, tek bir öğenin içinde. İki görünümlü bir kart onun ardında döner, çevresindeki sayfa olduğu gibi kalır; görünüm geçişi kullanılmaz. Dalganın libraries.dev/waves ile eşlendiği sürücü artık kitte; Sweep sayfasının başındaki örnek de onu kullanıyor: Pay now yalnız gösterildiği alanı, alttan, yeşille çeviriyor.',
         ),
       },
     ],
