@@ -3473,6 +3473,14 @@ const EVERY_RELEASE: Release[] = [
           'Dalga artık Distortion Waves\'in bugünkü hâlini (10 Aralık 2026 kaynağı) izliyor; o da açık zemini farklı çiziyor: açık sayfada rengi %40 daha soluk, cephesi boyunca bulanıklık daha hafif, kenarındaki çizgi ve parçacıklar beyaz yerine siyaha yakın, cephenin ardındaki beyaza yakın çekirdek de yok. Karar, dalga kalkarken sayfanın kendi rengine göre, paketin kuralıyla verilir. Koyu sayfada pikseline kadar hiçbir şey değişmedi; kendi dört rengin iki zeminde de olduğu gibi kalır. Paketin önizlemesiyle kare kare ölçüldü: iki görünümde de her karede shader\'a aynı sayılar gidiyor.',
         ),
       },
+      {
+        kind: 'improved',
+        page: 'sweep',
+        text: t(
+          'A wave that comes from an edge of the screen (`top`, `bottom`, `left`, `right`) now gathers before it leaves, as Distortion Waves does: for half a second the page is drawn towards that edge, light gathers on it and particles run in to it, and then the front leaves. The page stays where the blow left it for that time. A ring from under a control (`center`, Action Button, Slide to Confirm) leaves at once, as before.',
+          'Ekranın bir kenarından gelen dalga (`top`, `bottom`, `left`, `right`) artık kalkmadan önce toplanıyor, Distortion Waves\'teki gibi: yarım saniye boyunca sayfa o kenara doğru çekiliyor, ışık orada toplanıyor, parçacıklar oraya koşuyor, sonra cephe kalkıyor. Sayfa o süre boyunca vuruşun bıraktığı yerde duruyor. Bir kontrolün altından çıkan halka (`center`, Action Button, Slide to Confirm) eskisi gibi hemen kalkıyor.',
+        ),
+      },
     ],
   },
   {

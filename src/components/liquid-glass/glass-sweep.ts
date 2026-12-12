@@ -550,7 +550,11 @@ let wave: Wave | null | undefined
 const PHONE = 393 * 852
 /** The most pixels a picture of the page is taken at. */
 const MOST = 9_000_000
-/** The wave leaves at once: the page has leaned in and been struck already. */
+/**
+ * A ring leaves at once: the page has leaned in and been struck already, under what was pressed.
+ * A front from an edge of the screen gathers first, as his does (`anticipation`): the page is drawn
+ * towards that edge, light gathers on it and particles run in to it, and then it leaves.
+ */
 const AT_ONCE: SweepWave = { anticipation: 0, pull: 0, inhale: 0, gatherGlow: 0, gatherDots: 0 }
 
 /** The wave's canvas, its renderer and its two pictures of the page, made on the first sweep. `null`: no WebGL2. */
@@ -685,7 +689,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
   const vh = H / k
   const base = defaultStyle(type)
   const into = base as unknown as Record<string, number>
-  for (const [key, v] of Object.entries({ ...AT_ONCE, ...S.wave })) if (typeof v === 'number' && Number.isFinite(v)) into[key] = v
+  for (const [key, v] of Object.entries({ ...(ring ? AT_ONCE : null), ...S.wave })) if (typeof v === 'number' && Number.isFinite(v)) into[key] = v
   base.palette = paletteOf(colors, S.palette)
   base.cornerRadius = 0
   // The hairline and the particles grow with the square root of the scale: a screen twice the size wants a firmer line, not one twice as thick.
@@ -933,7 +937,8 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
       const since = time - runAt
       const p = clamp(since / (total * 1000))
       // The wave leaves and the page is let go: what the blow drew in springs back as the front opens.
-      const go = Math.max(0, 1 - since / Math.max(1, S.letGo)) ** 2
+      // (A front that gathers first holds the page where the blow left it until it leaves.)
+      const go = Math.max(0, 1 - Math.max(0, since - style.anticipation * 1000) / Math.max(1, S.letGo)) ** 2
       gather = breakFrom * go
       haze = Math.min(1, breakFrom) * go
       if (p >= 1) {
