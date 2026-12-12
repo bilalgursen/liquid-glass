@@ -66,8 +66,9 @@
 // phone only fade.) `fade` is `true` for the kit's ends;
 // an object in its place says how wide an end is and how blurred at the very edge (`edge`, `blur`).
 //
-// `bend` on GlassCarouselSlides puts thick glass on the two ends as well (where the pointer is a
-// fine one: on a touch screen, whose scroll the glass cannot keep up with, the ends stay plain), under the blur and the
+// `bend` on GlassCarouselSlides puts thick glass on the two ends as well (under a finger the row
+// is scrolled by the browser, off the main thread, and the glass would show the slides a frame
+// behind: there it draws them where they will be a frame on, `CAROUSEL.lead`), under the blur and the
 // fade (or alone, with `fade={false}`): a slide that passes
 // under it is pushed towards the middle, more along its middle line than at its top and bottom,
 // and its colours part, as through the rim of a lens. The law of that bend (a push and a swell that both fall off
@@ -120,6 +121,8 @@ export const CAROUSEL = {
   narrow: 420,
   /** A vertical carousel narrower than this (px) has the 32 px controls too: they stand on its two sides, and at 48 px would leave the column of slides too little of a phone's width. */
   slim: 340,
+  /** How many frames ahead the glass on the ends draws the slides under a finger, whose scroll the browser shows before a frame of ours can. */
+  lead: 1,
   morph: '400ms cubic-bezier(0.645, 0.045, 0.355, 1)',
   /** A press that moves less than this (px) is a tap: on a neighbour, it brings that slide to the middle. */
   slop: 6,
@@ -793,18 +796,7 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
   const tuned = useRef(CAROUSEL.bend)
   tuned.current = typeof bend === 'object' ? { ...CAROUSEL.bend, ...bend } : CAROUSEL.bend
   const redraw = useRef<(() => void) | null>(null)
-  // The glass on the ends is drawn where the pointer is a fine one. A touch screen scrolls the row
-  // off the main thread, and the glass, which is drawn from where the slides were last read,
-  // shows them a frame or two behind the slides themselves: there the ends are left plain.
-  const [fine, setFine] = useState(false)
-  useLayoutEffect(() => {
-    const coarse = window.matchMedia('(pointer: coarse)')
-    const read = () => setFine(!coarse.matches)
-    read()
-    coarse.addEventListener('change', read)
-    return () => coarse.removeEventListener('change', read)
-  }, [])
-  const bent = !!bend && fine
+  const bent = !!bend
   const blurRef = useRef<HTMLDivElement>(null)
   // Whether the page blurs the ends itself (the layers of backdrop-filter, there from `sm` up).
   // Where it does not, the blur is the glass's to draw, from the pictures of the slides.
@@ -918,6 +910,10 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
       wasMode = mode
       return shift
     }
+    // (A finger's scroll: whether one began this move, where the row was last read and when.)
+    let fingered = false
+    let was = 0
+    let seen = 0
     /** Whether the glide still has somewhere to go, so the slides are read on. */
     const glides = () => shift !== 0 || shiftSpeed !== 0
 
@@ -948,11 +944,22 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
         if (face.style.translate !== slid) face.style.translate = slid
       })
       // The glass on the ends draws the same slides, at the same places, in this same frame.
-      glass?.draw(items, bent)
+      // Under a finger the browser scrolls the row off the main thread, and what is read here is
+      // already a frame old when the glass shows it: the glass draws the slides where they will
+      // be by then, a frame further the way they are going. (Not a jump: a loop's slides taking turns.)
+      const at = vertical ? viewport.scrollTop : viewport.scrollLeft
+      const now = performance.now()
+      const went = fingered && seen ? at - was : 0
+      const span = now - seen
+      const lead = went && span > 0 && span < 100 && Math.abs(went) < 160 ? -(went / span) * Math.min(span, 1000 / 60) * CAROUSEL.lead : 0
+      was = at
+      seen = now
+      glass?.draw(items, lead ? bent.map((b) => (vertical ? { ...b, y: b.y + lead } : { ...b, x: b.x + lead })) : bent)
     }
     const step = () => {
       place()
       frame = performance.now() < until || glides() ? requestAnimationFrame(step) : 0
+      if (!frame) fingered = false
     }
     /** The slides moved, or may be about to: read them for a while. */
     const touch = () => {
@@ -984,6 +991,11 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
       })
       if (hit >= 0 && hit + 1 !== controller.getPage()) controller.setPage(hit + 1)
     }
+    const onFinger = () => {
+      fingered = true
+      seen = 0
+    }
+    viewport.addEventListener('touchstart', onFinger, { passive: true })
     viewport.addEventListener('scroll', touch, { passive: true })
     viewport.addEventListener('pointerdown', onDown, { passive: true })
     viewport.addEventListener('pointermove', onMove, { passive: true })
@@ -1048,6 +1060,7 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
       live = false
       redraw.current = null
       cancelAnimationFrame(frame)
+      viewport.removeEventListener('touchstart', onFinger)
       viewport.removeEventListener('scroll', touch)
       viewport.removeEventListener('pointerdown', onDown)
       viewport.removeEventListener('pointermove', onMove)
