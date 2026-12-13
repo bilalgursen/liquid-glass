@@ -3494,6 +3494,29 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '3.4.19',
+    date: '2026-12-14',
+    title: t('A large photo behind glass and the first pull of a slide cost less.', 'Camın arkasındaki büyük bir fotoğraf ve kaydırmanın ilk çekişi daha ucuz.'),
+    changes: [
+      {
+        kind: 'improved',
+        text: t(
+          'A picture of the page draws a CSS background of more than a million pixels from a small copy of its own, decoded once off the main thread, and no longer from the photo itself, which the browser decodes again on the main thread whenever it has let go of it. On a phone profile (the processor slowed six times) the first picture of a page with a 4096 × 6144 background photo took 0.7 to 1.1 s and now takes 15 to 20 ms; the photo comes into the glass a moment later, once its copy is ready.',
+          'Sayfanın resmi, bir milyon pikselden büyük bir CSS arka planını artık fotoğrafın kendisinden değil, ana iş parçacığının dışında bir kez çözülen küçük bir kopyasından çiziyor; tarayıcı fotoğrafı her bırakışında onu ana iş parçacığında yeniden çözüyordu. Telefon profilinde (işlemci altı kat yavaşlatılmış) 4096 × 6144 arka plan fotoğrafı olan bir sayfanın ilk resmi 0,7 ile 1,1 sn sürüyordu, artık 15 ile 20 ms sürüyor; fotoğraf, kopyası hazır olunca bir an sonra cama geliyor.',
+        ),
+      },
+      {
+        kind: 'improved',
+        page: 'sweep',
+        also: ['slide-to-confirm'],
+        text: t(
+          'The lean begins with the picture of the page `warmSweep` made ahead of it, for as long as the page has not changed since, and no longer takes one of its own as the slide is first pulled. When the page changes, scrolls or is resized, that picture is made again once it has been still for half a second. On a phone profile the first pull of the landing page\'s slide took a picture of the page for 13 to 17 ms as the thumb began to move; it now takes none.',
+          'Bükülme, sayfa o zamandan beri değişmediği sürece `warmSweep`\'in önceden aldığı sayfa resmiyle başlıyor; kaydırma ilk çekildiğinde artık kendi resmini almıyor. Sayfa değişir, kaydırılır ya da yeniden boyutlanırsa o resim, sayfa yarım saniye durduktan sonra yeniden alınıyor. Telefon profilinde ana sayfadaki kaydırmanın ilk çekişi, topuz hareket etmeye başlarken 13 ile 17 ms sayfanın resmini alıyordu; artık hiç almıyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '3.4.18',
     date: '2026-12-12',
     title: t('Carousel: the glass on the ends is back on touch screens.', 'Carousel: uçlardaki cam dokunmatik ekranlarda geri geldi.'),

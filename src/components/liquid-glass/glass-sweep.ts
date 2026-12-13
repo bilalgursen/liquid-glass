@@ -1577,9 +1577,13 @@ export function warmSweep(control?: Element, from: SweepFrom = SWEEP.from): () =
   let stopped = false
   const steps: (() => void)[] = [
     () => {
-      if (!control?.isConnected) return
-      const { at, keep, span, above } = sweepFrom(control, from)
-      warmLean(at, { span: span ?? Math.min(innerWidth, innerHeight), keep, soft: roomOf(keep), above, skip: keep && ((element) => element === keep) })
+      // Made again where the control then is once the page has changed or moved (see `warmLean`).
+      const warm = () => {
+        if (stopped || !control?.isConnected || playing || pulled || !canSweep()) return
+        const { at, keep, span, above } = sweepFrom(control, from)
+        warmLean(at, { span: span ?? Math.min(innerWidth, innerHeight), keep, soft: roomOf(keep), above, skip: keep && ((element) => element === keep) }, warm)
+      }
+      warm()
     },
     () => void (SWEEP.look === 'wave' && waveOf() ? null : bandOf()),
   ]

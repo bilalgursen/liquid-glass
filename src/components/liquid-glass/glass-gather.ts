@@ -280,6 +280,53 @@ function fieldOf(): Field | null {
   return field
 }
 
+// The picture a lean begins with is the one made ahead of it (`warmLean`), for as long as the page
+// in the field has not changed since: taking it on the press itself cost the first frame of the
+// press 30–60 ms on a phone, a frame dropped just where the page should begin to lean. Any change
+// to the page counts, except the kit's own marks (`data-glass-*`), what is left out of the
+// picture and what is left live (`keep`): the picture is then taken again on the press, and made
+// ahead again once the page has been still for a moment.
+let changes = 0
+let watched = false
+/** What the field's texture holds now: the place and options it was taken for, and the page as it was. */
+let held: { key: string; keep: Element | undefined; changes: number } | null = null
+/** The last warm, made again (once the page is still) after the page has changed or moved. */
+let rewarm: (() => void) | null = null
+let rewarmTimer = 0
+/** How long the page is still before the picture is made ahead again (ms). */
+const STILL = 500
+function watchPage() {
+  if (watched || typeof MutationObserver === 'undefined') return
+  watched = true
+  new MutationObserver((records) => {
+    const changed = records.some((r) => {
+      if (r.type === 'attributes' && r.attributeName?.startsWith('data-glass')) return false
+      // The kit's own canvases coming and going (the field itself, put on the page and taken off again by a warm).
+      if (r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every((n) => n instanceof HTMLCanvasElement || (n instanceof Element && n.hasAttribute('data-glass-skip')))) return false
+      const el = r.target instanceof Element ? r.target : r.target.parentElement
+      if (!el || el instanceof HTMLCanvasElement || el.closest('[data-glass-skip]')) return false
+      if (held?.keep && held.keep.contains(el)) return false
+      return true
+    })
+    if (!changed) return
+    changes++
+    soon()
+  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })
+  // A scroll or a new size moves the field: the picture is made ahead again where it now is.
+  addEventListener('scroll', soon, { passive: true, capture: true })
+  addEventListener('resize', soon, { passive: true })
+}
+function soon() {
+  if (!rewarm) return
+  window.clearTimeout(rewarmTimer)
+  rewarmTimer = window.setTimeout(() => {
+    const again = rewarm
+    if (!again || running) return
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => void (!running && again()), { timeout: 2000 })
+    else again()
+  }, STILL)
+}
+
 type Run = { end: () => void; gather: number }
 /** The gather that is on the page now. */
 let running: Run | null = null
@@ -347,7 +394,9 @@ function play(
   const skip = (el: Element) => el.hasAttribute('data-glass-skip') || !!options.skip?.(el)
   /** An icon or an image was not ready when the picture was taken, and has loaded since. */
   let stale = false
+  const key = [left, top, w, h, dpr, scrollX, scrollY].join(',')
   const take = () => {
+    held = null
     stale = false
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.fillStyle = surfaceColorOf(document.body)
@@ -355,6 +404,7 @@ function play(
     drawDom(ctx, document.body, { origin: { left, top }, region: { left, top, right, bottom }, skip, onStale: () => void (stale = true) })
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, picture)
     gl.generateMipmap(gl.TEXTURE_2D)
+    if (!stale) held = { key, keep: options.keep, changes }
   }
   // Whether something in the field moves by itself right now: an animation or a transition that
   // is running, on an element that is in the picture and reaches the field.
@@ -377,8 +427,11 @@ function play(
   canvas.style.height = `${h}px`
   gl.viewport(0, 0, canvas.width, canvas.height)
   gl.activeTexture(gl.TEXTURE0)
+  // The picture made ahead of this lean (`warmLean`) is still the page's: it is not taken again.
+  const fresh = !!f.tex && f.tw === picture.width && f.th === picture.height && held?.key === key && held.keep === options.keep && held.changes === changes
   // Storage is made once for a size, with every mip level (the haze reads them), and written in place.
   if (!f.tex || f.tw !== picture.width || f.th !== picture.height) {
+    held = null
     if (f.tex) gl.deleteTexture(f.tex)
     f.tex = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, f.tex)
@@ -390,7 +443,8 @@ function play(
     f.tw = picture.width
     f.th = picture.height
   } else gl.bindTexture(gl.TEXTURE_2D, f.tex)
-  take()
+  watchPage()
+  if (!fresh) take()
   let takenAt = performance.now()
 
   const scale = clamp(span / 600, 0.25, 1)
@@ -550,12 +604,16 @@ export function gatherPage(point: { x: number; y: number }, options: GatherOptio
  * What a lean makes the first time it is asked for, made ahead of it while nothing moves: the
  * field's context and program, the storage of its picture, and one picture of the page (which
  * also reads the page's fonts and icons for the first time). Nothing is put on the page: the
- * field is taken away again in the same task. A lean that begins later takes its own picture as
- * always: this one is thrown away. Nothing happens while a gather is on the page.
+ * field is taken away again in the same task. A lean that begins at the same place, with the page
+ * unchanged, begins with this picture instead of taking its own. Nothing happens while a gather
+ * is on the page. `again` makes it again after the page has changed or moved (where the point is
+ * by then); without it the same place is pictured again.
  */
-export function warmLean(point: { x: number; y: number }, options: GatherOptions = {}): void {
+export function warmLean(point: { x: number; y: number }, options: GatherOptions = {}, again?: () => void): void {
   if (running) return
+  watchPage()
   play(point, options, () => null)?.end()
+  rewarm = again ?? (() => void (document.visibilityState === 'visible' && !running && play(point, options, () => null)?.end()))
 }
 
 /** The furthest a lean goes: twice the gather's own. Past 1 the page is drawn in harder than a gather draws it (a blow, before it is let go). */

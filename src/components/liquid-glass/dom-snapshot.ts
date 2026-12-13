@@ -164,6 +164,59 @@ function imageCopy(src: string) {
   return image
 }
 
+/**
+ * A CSS background of more pixels than this is drawn from a small decoded copy of its own
+ * (`smallCopy`). A browser lets go of a large photo's decoded pixels once it is off screen or
+ * memory is short, and decodes it again on the main thread the next time a canvas draws it: a
+ * 4096 × 6144 photo behind a glass bar held the frame for 0.2–0.6 s every time the glass read the
+ * page. The copy is decoded once, off the main thread, and is kept.
+ */
+const LARGE_PIXELS = 1_000_000
+/** The most pixels a small copy keeps: about what such a photo shows at, which is all glass bends or blurs. */
+const COPY_PIXELS = 4_000_000
+/** How many small copies are kept: the oldest goes first. */
+const COPY_COUNT = 16
+
+type SmallCopy = { bitmap: ImageBitmap | null; failed: boolean; waiting: Set<() => void> }
+const smallCopies = new Map<string, SmallCopy>()
+
+/**
+ * The small decoded copy of a large image, made off the main thread. Until it is ready `bitmap`
+ * is null and `onStale` is called once it arrives; `failed` where it could not be made (another
+ * origin without CORS, no `createImageBitmap`): the image itself is drawn then, as before.
+ */
+function smallCopy(src: string, width: number, height: number, onStale?: () => void) {
+  let copy = smallCopies.get(src)
+  if (!copy) {
+    const made: SmallCopy = (copy = { bitmap: null, failed: false, waiting: new Set() })
+    smallCopies.set(src, made)
+    if (smallCopies.size > COPY_COUNT) {
+      const oldest = smallCopies.keys().next().value as string
+      smallCopies.get(oldest)?.bitmap?.close()
+      smallCopies.delete(oldest)
+    }
+    const scale = Math.min(1, Math.sqrt(COPY_PIXELS / (width * height)))
+    const done = () => {
+      made.waiting.forEach((notify) => notify())
+      made.waiting.clear()
+    }
+    if (typeof createImageBitmap !== 'function') {
+      made.failed = true
+      return made
+    }
+    fetch(src, { credentials: isSameOrigin(src) ? 'same-origin' : 'omit' })
+      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(String(response.status)))))
+      .then((blob) => createImageBitmap(blob, { resizeWidth: Math.round(width * scale), resizeHeight: Math.round(height * scale), resizeQuality: 'medium' }))
+      .then(
+        (bitmap) => void (made.bitmap = bitmap),
+        () => void (made.failed = true),
+      )
+      .then(done)
+  }
+  if (!copy.bitmap && !copy.failed && onStale) copy.waiting.add(onStale)
+  return copy
+}
+
 /** Draws an image or a video frame into its box the way `object-fit` and `object-position` place it. */
 function drawFitted(ctx: CanvasRenderingContext2D, source: Drawable, sw: number, sh: number, box: Box, radius: Radius, style: CSSStyleDeclaration) {
   const fit = style.objectFit
@@ -434,14 +487,19 @@ function paintBackgrounds(ctx: CanvasRenderingContext2D, style: CSSStyleDeclarat
   for (let n = images.length - 1; n >= 0; n--) {
     const image = images[n]
     if (!image) continue
-    let source: HTMLImageElement | null = null
+    let source: HTMLImageElement | ImageBitmap | null = null
     let tw = area.w
     let th = area.h
     if (image.kind === 'url') {
-      source = imageCopy(image.src)
-      if (!isLoaded(source, onStale) || !isClean(source)) continue
-      tw = source.naturalWidth
-      th = source.naturalHeight
+      const picture = imageCopy(image.src)
+      if (!isLoaded(picture, onStale)) continue
+      // A large photo is drawn from its small decoded copy (see LARGE_PIXELS), once that is ready.
+      const copy = picture.naturalWidth * picture.naturalHeight > LARGE_PIXELS ? smallCopy(image.src, picture.naturalWidth, picture.naturalHeight, onStale) : null
+      if (copy && !copy.failed) source = copy.bitmap
+      else if (isClean(picture)) source = picture
+      if (!source) continue
+      tw = picture.naturalWidth
+      th = picture.naturalHeight
     }
     // Tile size: gradients have no size of their own and fill the area.
     const size = sizes[n % sizes.length] ?? 'auto'
