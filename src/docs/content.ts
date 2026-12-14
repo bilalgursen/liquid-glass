@@ -3494,6 +3494,21 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '3.4.23',
+    date: '2026-12-14',
+    title: t('Date Reel: the mouse wheel works with reduced motion.', 'Date Reel: hareket azaltıldığında da fare tekerleği çalışıyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        page: 'date-reel',
+        text: t(
+          'With reduced motion on, the mouse wheel now moves straight from one entry to the next. Small turns still add up, and the field takes the value once scrolling stops.',
+          'Hareket azaltıldığında fare tekerleği artık bir değerden diğerine doğrudan geçiyor. Küçük kaydırmalar yine birikiyor ve kaydırma durunca alan son değeri alıyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '3.4.18',
     date: '2026-12-12',
     title: t('Carousel: the glass on the ends is back on touch screens.', 'Carousel: uçlardaki cam dokunmatik ekranlarda geri geldi.'),
