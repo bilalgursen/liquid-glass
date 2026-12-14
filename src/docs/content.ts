@@ -2365,7 +2365,7 @@ const popup = useGlassPopup({ opening: 'morph' })
           { name: 'layers[].search', type: '(query: string, signal: AbortSignal) => Promise<GlassSearchItem[]>', description: t('Results that take a while. Aborted when the text changes; what it resolves with is ranked, not filtered again.', 'Zaman alan sonuçlar. Yazı değişince iptal edilir; döndürdükleri yeniden süzülmez, yalnızca sıralanır.') },
           { name: 'label', type: 'string', description: t('The field\'s accessible name.', 'Alanın erişilebilir adı.') },
           { name: 'placeholder', type: 'string', description: t('Shown while the field is empty. One too long for the field flows through it without end, as a marquee does.', 'Alan boşken görünür. Alana sığmayacak kadar uzunsa, kayan yazı gibi durmadan içinden akar.') },
-          { name: 'onAction', type: '(item, layer) => unknown', description: t('Called when a result is chosen (Enter or a press). Return a promise and the result stays pending until it settles; then the field empties.', 'Bir sonuç seçildiğinde (Enter ya da basış) çağrılır. Promise döndürürsen sonuç, o tamamlanana kadar beklemede kalır; sonra alan boşalır.') },
+          { name: 'onAction', type: '(item, layer) => unknown', description: t('Called when a result is chosen (Enter or a press). Return a promise to keep the result pending. Success clears the field unless you have started another search.', 'Bir sonuç seçildiğinde (Enter ya da basış) çağrılır. Promise döndürürsen sonuç beklemede kalır. İşlem başarıyla tamamlandığında yeni bir aramaya başlamadıysan alan boşalır.') },
           { name: 'onQueryChange', type: '(query: string) => void', description: t('Called with the text as it changes.', 'Yazı değiştikçe onunla çağrılır.') },
           { name: 'defaultLayer', type: 'string | null', default: 'null', description: t('The layer the field looks in alone at first. `null` = every layer.', 'Alanın başta tek başına aradığı katman. `null` = bütün katmanlar.') },
           { name: 'onLayerChange', type: '(layer: string | null) => void', description: t('Called when one layer is chosen or let go.', 'Bir katman seçildiğinde ya da bırakıldığında çağrılır.') },
@@ -3493,6 +3493,21 @@ export type Release = {
 export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed']
 
 const EVERY_RELEASE: Release[] = [
+  {
+    version: '3.4.22',
+    date: '2026-12-14',
+    title: t('Search: a late result leaves the next search alone.', 'Search: geç tamamlanan işlem yeni aramayı silmiyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        page: 'search',
+        text: t(
+          'Choose a result and start typing again while its action runs. When that action succeeds, the new text and its results stay in the field.',
+          'Bir sonuç seçip işlemi sürerken yeniden yazmaya başlarsanız işlem başarıyla tamamlandığında yeni metin ve sonuçları alanda kalıyor.',
+        ),
+      },
+    ],
+  },
   {
     version: '3.4.18',
     date: '2026-12-12',

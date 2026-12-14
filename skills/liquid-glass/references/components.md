@@ -3316,7 +3316,7 @@ const layers: GlassSearchLayer[] = [
 | `layers[].search` | `(query: string, signal: AbortSignal) => Promise<GlassSearchItem[]>` | — | Results that take a while. Aborted when the text changes; what it resolves with is ranked, not filtered again. |
 | `label` | `string` | — | The field's accessible name. |
 | `placeholder` | `string` | — | Shown while the field is empty. One too long for the field flows through it without end, as a marquee does. |
-| `onAction` | `(item, layer) => unknown` | — | Called when a result is chosen (Enter or a press). Return a promise and the result stays pending until it settles; then the field empties. |
+| `onAction` | `(item, layer) => unknown` | — | Called when a result is chosen (Enter or a press). Return a promise to keep the result pending. Success clears the field unless you have started another search. |
 | `onQueryChange` | `(query: string) => void` | — | Called with the text as it changes. |
 | `defaultLayer` | `string \| null` | `null` | The layer the field looks in alone at first. `null` = every layer. |
 | `onLayerChange` | `(layer: string \| null) => void` | — | Called when one layer is chosen or let go. |
