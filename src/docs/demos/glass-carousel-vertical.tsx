@@ -48,12 +48,13 @@ const BACKDROPS = [
 // empty GlassCarouselControls stands on its two sides, at the middle of its height: at
 // the start a play button over the dots (one under the other, the current one a bar that fills
 // downwards while the carousel turns by itself), at the end up and down. The carousel is as tall
-// as `height` says, and `slideSize` is a slide's height here.
+// as `height` says, and `slideSize` is a slide's height here: on a narrow screen it follows the
+// carousel's width (`cqw`), so the picture in a slide stays a square.
 export default function Demo() {
   return (
     // The column runs from the top of the stage to its bottom (`data-bleed="y"`: the site's stages drop their top and bottom padding for it).
     <div data-bleed="y" className="flex w-full items-center justify-center">
-      <GlassCarousel orientation="vertical" aria-label="Not just a fruit" interval={3000} defaultPage={2} className="max-w-[24.5rem]">
+      <GlassCarousel orientation="vertical" aria-label="Not just a fruit" interval={3000} defaultPage={2} slideSize="min(60cqh, 308px, calc(100cqw - 52px))" className="max-w-[24.5rem]">
         <GlassCarouselSlides bend>
           {BACKDROPS.map((backdrop, i) => (
             <GlassCarouselItem key={i}>

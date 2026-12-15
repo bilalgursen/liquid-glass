@@ -12,8 +12,8 @@ const BLUE = ['#0b3fb8', '#0a6cff', '#5aa9ff', '#d6e9ff']
 // Press it: the arrow droplet melts into the button and stays merged.
 // "Start over" changes `resetKey`: the droplet splits off again and the label morphs back.
 // Each new label comes in letter by letter.
-// `sweep` is for the one action that changes the whole screen: the page leans in towards the
-// button while the deploy runs, and on the success the wave opens as a ring from the button
+// `sweep` is for the one action that changes the whole screen: on the success the page is drawn
+// a little towards the button and the wave opens as a ring from the button
 // (`from: 'center'`) with the kit's own settings, only its colours turned blue (`colors`).
 // Give it `change` too to turn the page behind the wave; leave `sweep` out for an ordinary action.
 export default function Demo() {

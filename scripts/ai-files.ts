@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join, normalize, relative } from 'node:path'
 
-import { CATALOG, CHANGE_KINDS, GROUPS, PAGES, REGISTRY, RELEASES, minorOf, pageBySlug, type Block, type DocPage, type RegistryItem } from '../src/docs/content'
+import { CATALOG, CHANGE_KINDS, FRAMEWORKS, GROUPS, PAGES, REGISTRY, RELEASES, minorOf, pageBySlug, type Block, type DocPage, type RegistryItem } from '../src/docs/content'
 import { REPO_URL, SHADCN_VERSION, SITE_ORIGIN, installCommand, localizedPath, type Locale } from '../src/site/i18n'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -100,6 +100,10 @@ function blockToMd(b: Block, locale: Locale): string {
     case 'when': {
       const [use, avoid] = locale === 'tr' ? ['Şunun için', 'Şunun için değil'] : ['Use it for', 'Not for']
       return [`**${use}**`, '', ...b.use.map((i) => `- ${md(i[locale])}`), '', `**${avoid}**`, '', ...b.avoid.map((i) => `- ${md(i[locale])}`)].join('\n')
+    }
+    case 'frameworks': {
+      const [ready, soon] = locale === 'tr' ? ['hazır', 'yakında'] : ['available now', 'coming soon']
+      return FRAMEWORKS.map((f) => `- **${f.name}**: ${f.ready ? ready : soon}`).join('\n')
     }
     case 'index':
       return CATALOG.map(
