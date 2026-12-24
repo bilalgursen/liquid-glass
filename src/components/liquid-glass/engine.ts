@@ -352,8 +352,8 @@ export type GlassView = {
 export type GlassEngine = {
   add: (view: GlassView) => void
   remove: (view: GlassView) => void
-  /** A lens with a `face` or `refraction.tab` is coming: gets its program ready ahead of the first frame that needs it. */
-  prepare: () => void
+  /** Start linking the resting face of a slide or a tab lens before it is first drawn. */
+  prepare: (tab?: 'frosted' | 'liquid') => void
   /** Schedule a frame (call after changing state the springs read). */
   wake: () => void
   /**
@@ -1034,9 +1034,24 @@ void main() {
 }
 `
 
-// Two programs come of it: the kit's own glass, and with FACE the one that also
-// draws a frosted face and a tab bar's lens. What is between the ifdefs is no part of the first:
-// even a branch it never takes would have the compiler round the rest differently.
+// A single FACE shader with continuous corners, Card frames and both tab lenses can take
+// tens of seconds to link on D3D11. Only compile the paths the lens can take. In particular,
+// Slide to Confirm changes its share of a face on every frame: keep that a uniform.
+const FACE = '#define FACE\n'
+const TAB_FACE = FACE + '#define TAB_FACE\n'
+const TAB_LENS = FACE + '#define TAB_LENS\n'
+function features({ face, frame, refraction }: GlassLens) {
+  const tab = refraction?.tab
+  // A lifted frosted tab returns immediately after tabFace. It needs neither the
+  // liquid lens's lighting nor a general frosted surface in the same program.
+  if (tab && tab.lift > 0 && face && face.bezel > 0) return TAB_FACE
+  if (!face && !frame && !tab) return ''
+  let flags = tab && tab.lift > 0 ? TAB_LENS : FACE
+  if (face && face.bezel > 0 && face.share === undefined) flags += '#define SOLID_FACE\n'
+  if (frame) flags += '#define CARD_FRAME\n'
+  if (frame || face?.squircle) flags += '#define SMOOTH_CORNERS\n'
+  return flags
+}
 const FRAGMENT = `#version 300 es
 precision highp float;
 uniform vec2 uSize, uCenter, uHalf, uLightDir, uRoom;
@@ -1292,7 +1307,7 @@ float roundRect(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
-#ifdef FACE
+#ifdef SMOOTH_CORNERS
 // Corners that ease into the edges: a squircle at smoothing 0.8125, that of
 // github.com/unzoid/liquid-glass (corners.glsl, MIT, notice in glass-surface.tsx), its fit as it
 // stands. A corner of radius r keeps a circular arc in its middle and leaves it over a stretch that
@@ -1333,7 +1348,7 @@ float squircle(vec2 p, vec2 b, float r, float much) {
 // The body: a rounded box with a radius of its own in each corner. (The four distances agree
 // where the quadrants meet: away from a corner, a rounded box does not depend on its radius.)
 float bodyRect(vec2 p, vec4 r) {
-#ifdef FACE
+#ifdef SMOOTH_CORNERS
   if (uFaceMade.y > 0.0) return squircle(p, uHalf, p.x < 0.0 ? (p.y < 0.0 ? r.x : r.w) : (p.y < 0.0 ? r.y : r.z), uFaceMade.y);
 #endif
   return roundRect(p, uHalf, p.x < 0.0 ? (p.y < 0.0 ? r.x : r.w) : (p.y < 0.0 ? r.y : r.z));
@@ -1359,7 +1374,7 @@ float bodyShape(vec2 p) {
   return body;
 }
 float blobRect(vec2 p) {
-#ifdef FACE
+#ifdef CARD_FRAME
   if (uFrameOn.y > 0.0) return squircle(p - uBlob.xy, uBlob.zw, uBlobShape.x, 1.0);
 #endif
   return roundRect(p - uBlob.xy, uBlob.zw, uBlobShape.x);
@@ -1540,14 +1555,21 @@ void main() {
   vec2 px = vec2(fc.x, uSize.y - fc.y);
   vec2 local = px / uUnit - uCenter;
   float dist = shape(local);
+#ifdef TAB_FACE
+  outColor = pre ? vec4(0.0) : tabFace((local - vec2(uBodyX, 0.0)) / uCssPx);
+#else
 #ifdef FACE
+#ifdef TAB_LENS
+  const bool faced = false;
+  const bool blends = false;
+#elif defined(SOLID_FACE)
+  const bool faced = true;
+  const bool blends = false;
+#else
   bool faced = uFaceBend.x > 0.0;
   // Laid over the lens's own glass: that one is drawn too, and has the frost's own pass to itself.
   bool blends = faced && uFaceMore.x < 1.0;
-  if (faced && uTab.x > 0.0) {
-    outColor = pre ? vec4(0.0) : tabFace((local - vec2(uBodyX, 0.0)) / uCssPx);
-    return;
-  }
+#endif
 #endif
 
   // Melted into other glass (COHESION), both canvases draw one body: each its own side of the line
@@ -1703,6 +1725,8 @@ void main() {
     }
     outsideCol = mix(outsideCol, vec4(0.0, 0.0, 0.0, shade), uFaceMore.x);
   }
+#endif
+#ifdef CARD_FRAME
   // Where the frame of a Card goes: all of the shape, or what came out of the body.
   float frameHere = uFrameOn.y > 0.0 ? max(uFrameOn.x, uBlobShape.y > 0.0 ? smoothstep(-2.0, 8.0, bodyRect(local - vec2(uBodyX, 0.0), uCorners)) : 0.0) : 0.0;
   vec2 frameOut = vec2(0.0, -1.0);
@@ -1832,12 +1856,13 @@ void main() {
   vec2 dir = normalize(vec2(shape(local + vec2(e, 0.0)) - dist, shape(local + vec2(0.0, e)) - dist) + 1e-6);
 
   vec3 glass;
+#ifdef TAB_LENS
+  glass = tabLens((local - vec2(uBodyX, 0.0)) / (uCssPx * uFaceCast.w));
+#else
 #ifdef FACE
   if (faced && !blends) {
     // Under the kit's own light: everything below is what liquid glass gets.
     glass = faceBody;
-  } else if (uTab.x > 0.0) {
-    glass = tabLens((local - vec2(uBodyX, 0.0)) / (uCssPx * uFaceCast.w));
   } else
 #endif
   if (uTextured > 0.5 && uBezel.x > 0.0) {
@@ -1944,6 +1969,7 @@ void main() {
     // Tinted glass: its own colour in the middle, thinning towards the rim.
     glass = mix(uSurface, uColor, 1.0 - edge * uEdgeClear);
   }
+#endif
 
   // (The frost's own pass ends here: where there is no frost, its picture is empty.)
   if (pre) {
@@ -2108,7 +2134,7 @@ void main() {
   }
   // ...and the line of a blob with its own glass, in its own shade.
   glass = mix(glass, vec3(uBlobLine.w), smoothstep(-uBlobLine.x - aa, -uBlobLine.x + aa, dist) * uBlobLine.y * own);
-#ifdef FACE
+#ifdef CARD_FRAME
   if (frameHere > 0.0 && dist > -18.0 * uCssPx) {
     float px = uDevicePx / uCssPx;
     float d = dist / uCssPx;
@@ -2131,12 +2157,15 @@ void main() {
     }
     glass = mix(glass, framed, frameHere);
   }
+#endif
+#ifdef FACE
   if (blends && uFaceAim >= 0.0) glass = mix(glass, faceBody, faceShare);
 #endif
   vec4 col = mix(outsideCol, vec4(clamp(glass, 0.0, 1.0), 1.0), mask * cover);
   // Front layer (selected labels) sits on the frosted pill and fades as the lens clears.
   vec4 fg = texture(uFront, gl_FragCoord.xy / uSize) * mask * cover * uFrost * step(0.5, uTextured);
   outColor = fg + col * (1.0 - fg.a);
+#endif
 }
 `
 
@@ -2154,22 +2183,48 @@ function createEngine(): GlassEngine | null {
   /** A program of the glass, and what is kept of it: where its uniforms are and what they hold. */
   type Drawing = { program: WebGLProgram; at: Map<string, WebGLUniformLocation | null>; held: Map<string, [number, number, number, number]>; frostPassAt: WebGLUniformLocation | null; frostPassHeld: number }
   const vs = compile(gl.VERTEX_SHADER, VERTEX)
-  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT)
-  const program = gl.createProgram()
-  if (!vs || !fs || !program) return null
-  gl.attachShader(program, vs)
-  gl.attachShader(program, fs)
-  gl.linkProgram(program)
-  // A shader's own status is asked for only when linking fails: every such question waits for
-  // the GPU, and a program that linked has answered it.
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    for (const s of [vs, fs]) if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn('[liquid-glass] shader failed to compile', gl.getShaderInfoLog(s))
+  if (!vs) return null
+  const attr = 0
+  const parallel = gl.getExtension('KHR_parallel_shader_compile')
+  // One link per variant and context. A null entry is either pending or has failed.
+  const programs = new Map<string, WebGLProgram | null>()
+  const pending = new Map<string, { program: WebGLProgram; deadline: number }>()
+  const programOf = (flags: string) => {
+    const known = programs.get(flags)
+    if (known !== undefined) return known
+    programs.set(flags, null)
+    const source = flags === 'mix' ? MIX : flags ? FRAGMENT.replace('\n', '\n' + flags) : FRAGMENT
+    const shader = compile(gl.FRAGMENT_SHADER, source)
+    if (!shader) return null
+    const program = gl.createProgram()
+    if (!program) {
+      gl.deleteShader(shader)
+      return null
+    }
+    gl.attachShader(program, vs)
+    gl.attachShader(program, shader)
+    gl.deleteShader(shader)
+    gl.bindAttribLocation(program, attr, 'a')
+    gl.linkProgram(program)
+    pending.set(flags, { program, deadline: performance.now() + 8000 })
     return null
   }
-  gl.useProgram(program)
+  const pollPrograms = () => {
+    for (const [flags, { program, deadline }] of pending) {
+      // LINK_STATUS can wait for the driver. Without the extension retain the WebGL2 path.
+      const complete = !parallel || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)
+      if (!complete && performance.now() < deadline) continue
+      pending.delete(flags)
+      if (complete && gl.getProgramParameter(program, gl.LINK_STATUS)) programs.set(flags, program)
+      else {
+        console.warn('[liquid-glass]', complete ? gl.getProgramInfoLog(program) : 'program link timed out')
+        gl.deleteProgram(program)
+      }
+      for (const v of views) if (shown.get(v)?.flags === flags) v.dirty = true
+    }
+  }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-  const attr = gl.getAttribLocation(program, 'a')
   gl.enableVertexAttribArray(attr)
   gl.vertexAttribPointer(attr, 2, gl.FLOAT, false, 0, 0)
 
@@ -2383,17 +2438,10 @@ function createEngine(): GlassEngine | null {
   let mixer: { program: WebGLProgram; at: WebGLUniformLocation | null; fbo: WebGLFramebuffer; sure: boolean } | null | undefined
   const mixerOf = () => {
     if (mixer !== undefined) return mixer
-    mixer = null
-    const shader = compile(gl.FRAGMENT_SHADER, MIX)
-    const mixing = gl.createProgram()
+    const mixing = programOf('mix')
+    if (!mixing) return null
     const fbo = gl.createFramebuffer()
-    if (!shader || !mixing || !fbo) return null
-    gl.attachShader(mixing, vs)
-    gl.attachShader(mixing, shader)
-    // The one triangle both programs draw is read from the same place.
-    gl.bindAttribLocation(mixing, attr, 'a')
-    gl.linkProgram(mixing)
-    if (!gl.getProgramParameter(mixing, gl.LINK_STATUS)) return null
+    if (!fbo) return (mixer = null)
     gl.useProgram(mixing)
     gl.uniform1i(gl.getUniformLocation(mixing, 'uWas'), 4)
     gl.uniform1i(gl.getUniformLocation(mixing, 'uNext'), 5)
@@ -2511,35 +2559,11 @@ function createEngine(): GlassEngine | null {
     gl.uniform1i(gl.getUniformLocation(of, 'uFrostPic'), 3)
     return { program: of, at: new Map(), held: new Map(), frostPassAt: gl.getUniformLocation(of, 'uFrostPass'), frostPassHeld: 0 }
   }
-  /** The kit's own glass, and the one in use now (it, or the one below). */
-  const plain = drawingOf(program)
-  let drawing = plain
-  /**
-   * The program with the frosted face and the tab bar's lens in it (FACE in FRAGMENT): a page with
-   * neither never compiles it. `prepare` starts on it ahead of its first frame, off the main thread
-   * where the browser can; asked for its state before then, it would hold that thread up.
-   */
-  let faced: { started: WebGLProgram; ready?: Drawing } | null | undefined
-  const prepare = () => {
-    if (faced !== undefined) return
-    faced = null
-    const shader = compile(gl.FRAGMENT_SHADER, FRAGMENT.replace('\n', '\n#define FACE\n'))
-    const started = gl.createProgram()
-    if (!shader || !started) return
-    gl.attachShader(started, vs)
-    gl.attachShader(started, shader)
-    gl.bindAttribLocation(started, attr, 'a')
-    gl.linkProgram(started)
-    faced = { started }
-  }
-  const facedOf = () => {
-    prepare()
-    if (!faced) return plain
-    if (faced.ready) return faced.ready
-    if (gl.getProgramParameter(faced.started, gl.LINK_STATUS)) return (faced.ready = drawing = drawingOf(faced.started))
-    console.warn('[liquid-glass] the frosted surface failed to compile', gl.getAttachedShaders(faced.started)?.map((s) => gl.getShaderInfoLog(s)).join(' '))
-    faced = null
-    return plain
+  const drawings = new Map<WebGLProgram, Drawing>()
+  let drawing: Drawing
+  const prepare = (tab?: 'frosted' | 'liquid') => {
+    programOf(tab === 'frosted' ? TAB_FACE : tab === 'liquid' ? TAB_LENS : FACE)
+    wake()
   }
   const u = (name: string) => {
     const { at } = drawing
@@ -2578,7 +2602,7 @@ function createEngine(): GlassEngine | null {
     }
   }
   /** What a view's canvas shows now: its uniforms (empty = nothing usable) and its CSS box. */
-  const shown = new WeakMap<GlassView, { sent: number[]; box: string }>()
+  const shown = new WeakMap<GlassView, { sent: number[]; box: string; flags?: string }>()
 
   const views = new Set<GlassView>()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -3143,6 +3167,27 @@ function createEngine(): GlassEngine | null {
       on.sent.length = 0
       return
     }
+    // Leave the CSS fallback (or the last good frame) in place. lost() means the context
+    // is gone for good to Slide to Confirm, not that a program is still linking.
+    let flags = features(m)
+    // At full travel the slide drops its face. Its blended program already handles a zero
+    // bezel: keep it (and reset its face uniforms below) rather than relink mid-drag.
+    if (!flags && on.flags === FACE) flags = FACE
+    let program = programOf(flags)
+    if (!program && flags && !pending.has(flags)) {
+      flags = ''
+      program = programOf(flags)
+    }
+    if (on.flags !== flags) {
+      on.sent.length = 0
+      on.flags = flags
+    }
+    if (!program) return
+    let wanted = drawings.get(program)
+    if (!wanted) {
+      wanted = drawing = drawingOf(program)
+      drawings.set(program, wanted)
+    }
     // The canvas's box is written only when it changes.
     const box = `${m.left}|${m.top}|${m.width}|${m.height}`
     if (box !== on.box) {
@@ -3367,7 +3412,7 @@ function createEngine(): GlassEngine | null {
     set('uBezel', bezel ? bezel.depth / unit : 0, bezel ? bezel.bend / unit : 0, bezel ? clamp(bezel.zoom ?? 1, 0.25, 8) : 1, bezel ? Math.max(0, bezel.split ?? 0) : 0)
     set('uBezelShine', bezel ? clamp(bezel.shine ?? 0) : 0)
     const face = m.face
-    if (face || r?.tab || m.frame) {
+    if (flags) {
       const frame = m.frame
       set('uFrame', frame?.shine ?? 0, frame?.sheen ?? 0, frame?.hairline ?? 0, frame?.hairlineCap ?? 0)
       set('uFrameOn', clamp(frame?.body ?? 0), frame ? 1 : 0)
@@ -3544,7 +3589,6 @@ function createEngine(): GlassEngine | null {
     }
     gl.activeTexture(gl.TEXTURE2)
     gl.bindTexture(gl.TEXTURE_2D, seen?.pic.tex || blank.back)
-    const wanted = face || r?.tab || m.frame ? facedOf() : plain
     if (drawing !== wanted) {
       drawing = wanted
       gl.useProgram(wanted.program)
@@ -3624,6 +3668,7 @@ function createEngine(): GlassEngine | null {
   const frame = (now: number) => {
     raf = 0
     if (dead) return
+    if (views.size && pending.size) pollPrograms()
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
     last = now
     const still = reduced.matches
@@ -3733,7 +3778,7 @@ function createEngine(): GlassEngine | null {
     }
     // A fade of the surroundings asks for the next frame and for nothing else: it is no motion on
     // the page, and no picture waits for it to end.
-    if (turning.size || waiting) wake()
+    if (turning.size || waiting || (views.size && pending.size)) wake()
   }
   const wake = () => {
     if (!raf && !dead) raf = requestAnimationFrame(frame)

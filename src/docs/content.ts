@@ -3691,6 +3691,20 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '4.0.4',
+    date: '2026-12-24',
+    title: t('Less to compile before the first glass appears.', 'İlk cam görünmeden önce daha az kod derleniyor.'),
+    changes: [
+      {
+        kind: 'improved',
+        text: t(
+          'The glass prepares only the effects it needs. On browsers that can check in the background, the page no longer waits for the shader to finish linking before it can respond.',
+          'Cam yalnızca gereken efektleri hazırlıyor. Derlemenin bitip bitmediğini arka planda denetleyebilen tarayıcılarda sayfa, yanıt vermek için gölgelendiricinin bağlanmasını beklemiyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '4.0.3',
     date: '2026-12-24',
     title: t('The default glass is frosted to its edge.', 'Varsayılan cam artık kenarına kadar buzlu.'),
