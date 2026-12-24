@@ -1045,7 +1045,7 @@ export function GlassSlideToConfirm({
     }, HINT_EVERY)
     measure()
     write()
-    // (The resting glass is drawn by the engine's second program: started on ahead of its first frame.)
+    // Start the thumb's blended face before the first frame.
     if (live.current.rests !== 'liquid') engine?.prepare()
     engine?.add(view)
 

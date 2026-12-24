@@ -714,7 +714,7 @@ export function GlassLens({ value, orientation, disabled = false, surface: ownSu
     })
     ro.observe(root)
     engine.add(view)
-    if (frosted) engine.prepare()
+    if (frosted) engine.prepare('frosted')
 
     return () => {
       engine.remove(view)

@@ -440,7 +440,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     })
     ro.observe(host)
     engine.add(view)
-    engine.prepare()
+    engine.prepare(lensGlass)
     stretchGlass(host, 1, 1, STRETCH)
 
     return () => {
