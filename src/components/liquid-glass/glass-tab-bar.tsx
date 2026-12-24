@@ -427,8 +427,9 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     host.addEventListener('click', onClick, { capture: true })
     host.addEventListener('dragstart', onDragStart)
     addEventListener('scroll', onScroll, { passive: true, capture: true })
-    const io = new IntersectionObserver(([entry]) => {
-      view.visible = entry.isIntersecting
+    const io = new IntersectionObserver((entries) => {
+      // One call can carry several changes, oldest first: the last one is where the glass is now.
+      view.visible = entries[entries.length - 1].isIntersecting
     })
     io.observe(host)
     const ro = new ResizeObserver(() => {

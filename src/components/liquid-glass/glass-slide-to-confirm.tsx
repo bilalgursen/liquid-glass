@@ -1017,8 +1017,9 @@ export function GlassSlideToConfirm({
     document.addEventListener('keydown', onAnyKey, true)
     root.addEventListener('keyup', onKeyUp)
     root.addEventListener('focusout', letGo)
-    const io = new IntersectionObserver(([entry]) => {
-      view.visible = entry.isIntersecting
+    const io = new IntersectionObserver((entries) => {
+      // One call can carry several changes, oldest first: the last one is where the glass is now.
+      view.visible = entries[entries.length - 1].isIntersecting
       // The thumb is glass at rest too: clear, then white and the fill's colour once confirmed.
       if (view.visible) {
         startLens()
