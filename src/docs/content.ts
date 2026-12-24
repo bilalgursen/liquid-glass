@@ -3691,6 +3691,27 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '4.0.4',
+    date: '2026-12-24',
+    title: t('The same glass, with less work.', 'Aynı cam, daha az iş.'),
+    changes: [
+      {
+        kind: 'improved',
+        text: t(
+          'Every glass asks less of the phone or the computer it is on and looks as it did. Its shader is made of only the parts it needs and compiles beside the page, so the page no longer stops while its glass comes. Frost that has not changed is kept instead of being worked out again, and a picture of the page that came out the same is not sent to the GPU again.',
+          'Bütün camlar telefonu ve bilgisayarı daha az yoruyor, görünümleri ise aynı. Shader yalnızca gereken parçalardan oluşuyor ve sayfanın yanında derleniyor; cam gelirken sayfa artık durmuyor. Değişmeyen buz yeniden hesaplanmıyor, sayfanın aynı çıkan resmi de GPU\'ya yeniden gönderilmiyor.',
+        ),
+      },
+      {
+        kind: 'improved',
+        text: t(
+          'A page of this site brings only its own text and examples before it can be used.',
+          'Bu sitenin sayfaları, kullanılabilir hâle gelmeden önce yalnızca kendi metnini ve örneklerini getiriyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '4.0.3',
     date: '2026-12-24',
     title: t('The default glass is frosted to its edge.', 'Varsayılan cam artık kenarına kadar buzlu.'),

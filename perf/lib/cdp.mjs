@@ -4,7 +4,8 @@
 // No dependencies: Node's own WebSocket (Node 22 and later; on Node 20 the scripts start
 // themselves again with --experimental-websocket, see `needWebSocket`).
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -52,7 +53,8 @@ export async function connect({ port = 9222 } = {}) {
   return socketOf(version.webSocketDebuggerUrl, async () => {})
 }
 
-export async function launch({ port = 9390 + Math.floor(Math.random() * 400), flags = [] } = {}) {
+/** A browser of this script's own. (Port 0: the system picks a free one and Chrome writes it down. One drawn by lot may be the port of a browser another script runs: this one would work in it, and close it.) */
+export async function launch({ port = 0, flags = [] } = {}) {
   const profile = mkdtempSync(path.join(os.tmpdir(), 'lg-perf-'))
   const chrome = spawn(
     CHROME,
@@ -75,9 +77,11 @@ export async function launch({ port = 9390 + Math.floor(Math.random() * 400), fl
     { stdio: 'ignore' },
   )
   let version
-  for (let i = 0; i < 100 && !version; i++) {
+  const written = path.join(profile, 'DevToolsActivePort')
+  for (let i = 0; i < 200 && !version; i++) {
     await sleep(150)
-    version = await fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.json()).catch(() => null)
+    if (!port && !existsSync(written)) continue
+    version = await fetch(`http://127.0.0.1:${port || readFileSync(written, 'utf8').split('\n')[0]}/json/version`).then((r) => r.json()).catch(() => null)
   }
   if (!version) throw new Error('Chrome did not start')
   return socketOf(version.webSocketDebuggerUrl, async (send) => {
@@ -112,13 +116,21 @@ async function socketOf(url, shut) {
       m.error ? w.reject(new Error(`${w.method}: ${m.error.message}`)) : w.resolve(m.result)
     } else for (const fn of listeners) fn(m)
   })
+  // (A browser that died answers nothing more. Whoever waits for it is told: a script left waiting ends without a word.)
+  const gone = (method) => new Error(`${method}: the browser has gone`)
+  let closing = false
+  ws.addEventListener('close', () => {
+    if (!closing) for (const w of waiting.values()) w.reject(gone(w.method))
+  })
   const send = (method, params = {}, sessionId) =>
     new Promise((resolve, reject) => {
+      if (ws.readyState !== 1) return reject(gone(method))
       const id = ++seq
       waiting.set(id, { resolve, reject, method })
       ws.send(JSON.stringify({ id, method, params, sessionId }))
     })
   const close = async () => {
+    closing = true
     await shut(send)
     try {
       ws.close()
@@ -129,13 +141,53 @@ async function socketOf(url, shut) {
   return { send, on, close }
 }
 
+// What the site asks other servers for (its web fonts, a sponsor's picture). The style sheet of the
+// fonts holds the first paint back, so on a slow line a page "loads" in ten seconds and in one on a
+// quick one: each is fetched once, kept in a folder of the system's temporary one, and handed to the
+// page from there in every run after it.
+const ELSEWHERE = ['https://fonts.googleapis.com/*', 'https://fonts.gstatic.com/*', 'https://avatars.githubusercontent.com/*']
+const KEPT = path.join(os.tmpdir(), 'liquid-glass-perf-elsewhere')
+// `FONTS_LATE=<ms>`: the font files are handed over that much later. A page whose scripts are up
+// before its fonts sets its text twice, and glass that is already there is drawn for both.
+const FONTS_LATE = Number(process.env.FONTS_LATE ?? 0)
+const coming = new Map()
+
+function fetched(url, userAgent) {
+  // (The fonts' style sheet is written for the browser that asks.)
+  const id = createHash('sha256').update(url + (url.includes('fonts.googleapis') ? userAgent : '')).digest('hex').slice(0, 32)
+  const file = path.join(KEPT, id)
+  if (existsSync(`${file}.json`)) return Promise.resolve({ headers: JSON.parse(readFileSync(`${file}.json`, 'utf8')), body: readFileSync(file) })
+  if (!coming.has(id))
+    coming.set(
+      id,
+      (async () => {
+        const r = await fetch(url, { headers: { 'user-agent': userAgent } })
+        if (!r.ok) throw new Error(`${r.status} for ${url}`)
+        const body = Buffer.from(await r.arrayBuffer())
+        const headers = ['content-type', 'access-control-allow-origin', 'cache-control', 'timing-allow-origin'].flatMap((name) => (r.headers.get(name) ? [{ name, value: r.headers.get(name) }] : []))
+        mkdirSync(KEPT, { recursive: true })
+        // (Written beside and moved into place: two runs may ask for the first time together.)
+        const own = `${file}.${process.pid}`
+        writeFileSync(own, body)
+        renameSync(own, file)
+        writeFileSync(`${own}.json`, JSON.stringify(headers))
+        renameSync(`${own}.json`, `${file}.json`)
+        return { headers, body }
+      })().finally(() => coming.delete(id)),
+    )
+  return coming.get(id)
+}
+
 /**
  * A tab. `phone` puts it in the phone profile above (all but the processor: `throttle()` slows it,
  * once the page has loaded). `inject` runs before any script of the page. `patch` rewrites what
  * the server serves, for measuring only: `{ file: 'glass-sweep', replace: [[from, to], …] }` (`file`: part of the path)
- * (each `from` must be found exactly once, or the run stops).
+ * (each `from` must be found exactly once, or the run stops). `fontsFirst` holds the page's scripts
+ * until its web fonts have been handed over: whichever comes first is a race, and a page that is up
+ * before its fonts sets its text twice (the glass is drawn for both, and a word that grows by a
+ * third of a px takes the picture of its surroundings with it: one level at the ends of a button).
  */
-export async function openTab(browser, { phone = PHONE, theme = 'light', inject = [], patch = [] } = {}) {
+export async function openTab(browser, { phone = PHONE, theme = 'light', inject = [], patch = [], fontsFirst = false } = {}) {
   const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank' })
   const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true })
   const send = (method, params) => browser.send(method, params, sessionId)
@@ -166,28 +218,58 @@ export async function openTab(browser, { phone = PHONE, theme = 'light', inject 
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] })
   for (const source of inject) await send('Page.addScriptToEvaluateOnNewDocument', { source })
   const applied = new Map()
-  if (patch.length) {
-    await send('Fetch.enable', { patterns: patch.map((p) => ({ urlPattern: `*${p.file}*`, requestStage: 'Response' })) })
-    on('Fetch.requestPaused', async (e) => {
-      const p = patch.find((q) => new URL(e.request.url).pathname.includes(q.file))
-      if (!p || e.responseStatusCode !== 200) return void send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => {})
-      const body = await send('Fetch.getResponseBody', { requestId: e.requestId })
-      let text = body.base64Encoded ? Buffer.from(body.body, 'base64').toString() : body.body
-      for (const [from, to] of p.replace) {
-        const n = text.split(from).length - 1
-        if (n !== 1) {
-          console.error(`\npatch ${p.file}: ${JSON.stringify(from).slice(0, 80)} found ${n} times`)
-          process.exit(2)
-        }
-        text = text.replace(from, () => to)
-      }
-      applied.set(p.file, (applied.get(p.file) ?? 0) + 1)
-      const headers = e.responseHeaders.filter((h) => !/^(content-length|etag|content-encoding)$/i.test(h.name))
-      await send('Fetch.fulfillRequest', { requestId: e.requestId, responseCode: 200, responseHeaders: headers, body: Buffer.from(text).toString('base64') }).catch(() => {})
-    })
+  const fonts = { sheets: 0, asked: 0, out: 0, last: 0 }
+  const fontsIn = async () => {
+    const from = Date.now()
+    for (;;) {
+      const now = Date.now()
+      if (now - from > 5000 || (!fonts.sheets && now - from > 400) || (fonts.asked && !fonts.out && now - fonts.last > 150)) return
+      await new Promise((r) => setTimeout(r, 15))
+    }
   }
+  const scripts = fontsFirst ? ['*/assets/*.js'] : []
+  await send('Fetch.enable', { patterns: [...[...ELSEWHERE, ...scripts].map((urlPattern) => ({ urlPattern, requestStage: 'Request' })), ...patch.map((p) => ({ urlPattern: `*${p.file}*`, requestStage: 'Response' }))] })
+  on('Fetch.requestPaused', async (e) => {
+    if (ELSEWHERE.some((p) => e.request.url.startsWith(p.slice(0, -1)))) {
+      const font = e.request.url.includes('fonts.gstatic')
+      if (e.request.url.includes('fonts.googleapis')) fonts.sheets++
+      if (font) (fonts.asked++, fonts.out++)
+      const kept = await fetched(e.request.url, e.request.headers['User-Agent'] ?? '').catch(() => null)
+      if (FONTS_LATE && font) await new Promise((r) => setTimeout(r, FONTS_LATE))
+      await (kept
+        ? send('Fetch.fulfillRequest', { requestId: e.requestId, responseCode: 200, responseHeaders: kept.headers, body: kept.body.toString('base64') })
+        : send('Fetch.continueRequest', { requestId: e.requestId })
+      ).catch(() => {})
+      if (font) (fonts.out--, (fonts.last = Date.now()))
+      return
+    }
+    if (fontsFirst && e.responseStatusCode === undefined && e.responseErrorReason === undefined) {
+      await fontsIn()
+      return void send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => {})
+    }
+    const p = patch.find((q) => new URL(e.request.url).pathname.includes(q.file))
+    if (!p || e.responseStatusCode !== 200) return void send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => {})
+    const body = await send('Fetch.getResponseBody', { requestId: e.requestId })
+    let text = body.base64Encoded ? Buffer.from(body.body, 'base64').toString() : body.body
+    for (const [from, to] of p.replace) {
+      const n = text.split(from).length - 1
+      if (n !== 1) {
+        console.error(`\npatch ${p.file}: ${JSON.stringify(from).slice(0, 80)} found ${n} times`)
+        process.exit(2)
+      }
+      text = text.replace(from, () => to)
+    }
+    applied.set(p.file, (applied.get(p.file) ?? 0) + 1)
+    const headers = e.responseHeaders.filter((h) => !/^(content-length|etag|content-encoding)$/i.test(h.name))
+    await send('Fetch.fulfillRequest', { requestId: e.requestId, responseCode: 200, responseHeaders: headers, body: Buffer.from(text).toString('base64') }).catch(() => {})
+  })
   const evaluate = async (expression) => {
-    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+    // (A page that has gone somewhere else never answers: a minute is far more than anything here takes.)
+    let timer
+    const r = await Promise.race([
+      send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }),
+      new Promise((_, no) => (timer = setTimeout(() => no(new Error(`no answer from the page for ${expression.slice(0, 120)}`)), 60000))),
+    ]).finally(() => clearTimeout(timer))
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
     return r.result.value
   }

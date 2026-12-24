@@ -5,6 +5,8 @@ import { nitro } from 'nitro/vite'
 import { defineConfig, type Plugin } from 'vite'
 
 import { generateAiFiles } from './scripts/ai-files'
+import { docsModules } from './scripts/docs-modules'
+import { preloadAll, scriptFiles } from './scripts/preloads'
 import { PAGES } from './src/docs/content'
 import { LOCALES, SITE_ORIGIN, localizedPath } from './src/site/i18n'
 
@@ -27,6 +29,8 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [
     aiFiles(),
+    docsModules(),
+    scriptFiles(),
     tailwindcss(),
     nitro({ rollupConfig: { external: [/^@sentry\//] } }),
     // Static site generation: every page in `paths` renders to real HTML under
@@ -52,6 +56,7 @@ export default defineConfig({
         // 404.html it answers every unknown address with the home page and a 200.
         autoSubfolderIndex: false,
         failOnError: true,
+        onSuccess: preloadAll,
         filter: (page) => !page.path.includes('#') && !page.path.includes('?') && !page.path.endsWith('.md') && !page.path.endsWith('.txt') && !page.path.endsWith('.json'),
       },
       sitemap: { host: SITE_ORIGIN },

@@ -2,6 +2,9 @@
   "name": "cheerful-coral",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "packageManager": "pnpm@10.8.1",
   "imports": {
     "#/*": "./src/*"
@@ -21,7 +24,13 @@
     "perf:frames": "node perf/kit/frames.mjs",
     "perf:pixels": "node perf/kit/pixels.mjs",
     "perf:budget": "node perf/kit/budget.mjs",
-    "perf:gpu": "node perf/kit/gpu.mjs"
+    "perf:gpu": "node perf/kit/gpu.mjs",
+    "perf:cost": "node perf/kit/cost.mjs",
+    "perf:record": "node perf/kit/record.mjs",
+    "perf:draws": "node perf/kit/draws.mjs",
+    "perf:shader": "node perf/kit/shader.mjs",
+    "perf:bench": "node perf/bench/build.mjs",
+    "perf:many": "node perf/kit/many.mjs"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.4.0",

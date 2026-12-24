@@ -58,12 +58,14 @@ if (pumped) {
 
 type Locale = 'en' | 'tr'
 
-// The kit's own values, kept apart from what the sliders change.
-const KIT = {
+// The kit's own values, kept apart from what the sliders change. (Marked pure: a type below reads
+// them, which leaves them in the route's own file, and that is in every page's first script. The
+// mark lets the build drop them there, and the engine and Search with them.)
+const KIT = /* @__PURE__ */ (() => ({
   bud: { ...BUD },
   springs: { budBody: { ...SPRINGS.budBody }, budOut: { ...SPRINGS.budOut }, budIn: { ...SPRINGS.budIn } },
   search: { ...SEARCH },
-}
+}))()
 
 /** Every value on a slider, flat: `group.key`. */
 const defaults = () => ({

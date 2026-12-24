@@ -37,8 +37,9 @@
 
 import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger, type AlertDialogProps } from '@ui-sdk/react/alert-dialog'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, type DialogProps } from '@ui-sdk/react/dialog'
-import { Children, createContext, useContext, useMemo, type ButtonHTMLAttributes, type ComponentProps, type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
+import { Children, createContext, useContext, useEffect, useMemo, type ButtonHTMLAttributes, type ComponentProps, type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
 
+import { announceGlass } from './engine'
 import { GlassButton, type GlassButtonProps } from './glass-button'
 import { GlassCard, type GlassCardProps } from './glass-card'
 import type { GlassOptics } from './glass-layer'
@@ -137,6 +138,8 @@ const Parts = createContext(DIALOG)
 const Modal = createContext<DialogProps['modal']>(true)
 
 export function GlassDialog(props: GlassDialogProps) {
+  // The program of its glass is ready before it opens.
+  useEffect(() => announceGlass('frame', 'bend', 'pass'), [])
   if (props.alert) {
     const { alert: _, children, ...options } = props
     return (

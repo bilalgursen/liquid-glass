@@ -14,11 +14,12 @@ import {
   navigationMenuTriggerStyle,
 } from '@/components/ui/navigation-menu'
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { CATALOG, PAGES, SOON, VERSION } from '@/docs/content'
+import { CATALOG, PAGES, SOON, VERSION } from '@/docs/catalog'
 import { cn } from '@/lib/utils'
 
 import { GitHubMark, Rivets, VersionTag, Wordmark, column } from './chrome'
 import { REPO_URL, SITE_ORIGIN, localeParam, type Locale } from './i18n'
+import { idle } from './idle'
 import { DocLink, exactActive } from './links'
 import { turnTheme, useTheme, warmTheme } from './theme'
 import { UI } from './ui'
@@ -31,6 +32,8 @@ type MenuId = 'docs'
 
 function ThemeToggle({ locale }: { locale: Locale }) {
   const [theme] = useTheme()
+  // (At rest already: not every page brings the kit, and a tap would find it still on its way.)
+  useEffect(() => void idle(warmTheme), [])
   return (
     <Button
       variant="ghost"
@@ -119,7 +122,7 @@ function DocsPanel({ locale }: { locale: Locale }) {
             <NavigationMenuLink asChild>
               <DocLink page={p} locale={locale} className={`${item} flex-col gap-1 px-3 py-2.5`}>
                 <span className="text-ui leading-none font-medium text-foreground">{p.title[locale]}</span>
-                <span className="text-ui leading-snug text-muted-foreground">{p.description[locale]}</span>
+                <span className="text-ui leading-snug text-muted-foreground">{p.description?.[locale]}</span>
               </DocLink>
             </NavigationMenuLink>
           </li>

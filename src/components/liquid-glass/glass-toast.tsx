@@ -40,9 +40,9 @@ import { Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTit
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-import { getGlassEngine } from './engine'
+import { announceGlass, getGlassEngine } from './engine'
 import { GlassButton } from './glass-button'
-import { GATHER, canGather, gatherPage } from './glass-gather'
+import { GATHER, canGather, gatherPage, warmGather } from './glass-gather'
 import { GLASS_REVEAL, GlassLayer, GlassReveal, type GlassOptics } from './glass-layer'
 
 export { createToaster, toast } from '@ui-sdk/react/toast'
@@ -313,6 +313,10 @@ function useOneStand(toaster: typeof pageToaster, place: string) {
  */
 export function GlassToaster({ children, gather = true, offset = 16, title, labels, tint = TINT, blur = BLUR, optics, className = '', side = 'top', align = 'end', expanded = false, toaster, ...rest }: GlassToasterProps) {
   const moved = useFollow()
+  // The program of a toast's glass is ready before the first one arrives.
+  useEffect(() => announceGlass('frame', 'bend', 'pass'), [])
+  // So is what the page leans in with.
+  useEffect(() => (gather ? warmGather() : undefined), [gather])
   useOneStand(toaster ?? pageToaster, `${side} ${align}`)
   // The stack is a pile until it is pressed, then a list until it is told to show less.
   const [listed, setListed] = useState(false)

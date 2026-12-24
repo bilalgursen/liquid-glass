@@ -3,7 +3,9 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { ChevronDownIcon, ChevronRightIcon } from '@hugeicons/core-free-icons'
 
 import { Badge } from '@/components/ui/badge'
-import { FEATURED, VERSION, newsOf, type ChangeKind } from '@/docs/content'
+import { FEATURED, VERSION } from '@/docs/catalog'
+import type { ChangeKind } from '@/docs/content'
+import type { Parts } from '@/docs/parts'
 
 import { Inline } from './chrome'
 import { localeParam, type Locale } from './i18n'
@@ -56,8 +58,7 @@ export function WhatsNewCard({ locale }: { locale: Locale }) {
  * the component's own history, not an announcement). With history behind it, the line
  * opens to the earlier changes (never repeating the one already shown).
  */
-export function ComponentNews({ slug, locale }: { slug: string; locale: Locale }) {
-  const news = newsOf(slug)
+export function ComponentNews({ slug, news, locale }: { slug: string; news: Parts['news']; locale: Locale }) {
   if (!news.length) return null
   const t = UI[locale]
   const [first, ...older] = news
@@ -101,7 +102,7 @@ export function ComponentNews({ slug, locale }: { slug: string; locale: Locale }
       </summary>
       <ol className="flex flex-col gap-2.5 border-t border-border px-3 py-3">
         {/* The newest change heads the list on phones, where the summary hides its text. */}
-        {news.slice(0, 6).map((n, i) => (
+        {news.map((n, i) => (
           <li key={i} className={`grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3 text-ui ${i === 0 ? 'sm:hidden' : ''}`}>
             <Link to="/{-$locale}/changelog" params={p} hash={`v${n.version}`} className="font-mono text-caption text-muted-foreground transition-colors hover:text-foreground">
               v{n.version}
