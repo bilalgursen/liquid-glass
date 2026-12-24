@@ -3691,6 +3691,20 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '4.0.4',
+    date: '2026-12-24',
+    title: t('Glass that comes into view on a busy page always draws.', 'Yoğun bir sayfada görünüme giren cam artık her zaman çiziliyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        text: t(
+          'On a busy page, a glass that came into view while the page was still settling could stay without its glass until the next scroll: the browser reported "out of view" and "in view" together, and the kit read only the first. It now reads the last.',
+          'Yoğun bir sayfada, sayfa henüz yerine otururken görünüme giren bir cam, sonraki kaydırmaya kadar camsız kalabiliyordu: tarayıcı "görünmüyor" ile "görünüyor"u birlikte bildiriyor, kit yalnızca ilkini okuyordu. Artık sonuncuyu okuyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '4.0.3',
     date: '2026-12-24',
     title: t('The default glass is frosted to its edge.', 'Varsayılan cam artık kenarına kadar buzlu.'),
