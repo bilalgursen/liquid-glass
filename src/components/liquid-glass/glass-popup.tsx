@@ -63,7 +63,7 @@ import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties
 import { drawAround, drawDom, isSame, noting } from './dom-snapshot'
 import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
 import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
-import { DEFAULT_SURFACE, FROSTED, faceOf, frameOf, useGlassSurface, type GlassSurface } from './glass-surface'
+import { DEFAULT_SURFACE, FROSTED, PANEL_DARK, faceOf, frameOf, useGlassSurface, type GlassPanelDark, type GlassSurface } from './glass-surface'
 
 const DESIGN_HEIGHT = 120
 /** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
@@ -71,20 +71,20 @@ const TINT = 0.6
 /**
  * The surface wears the glass of everything that opens over the page (a dialog's pane has the same
  * values, glass-dialog.tsx), from the moment it leaves the control. It is tuned over a page of
- * text: a 60% tint, white on a light page and black on a dark one, a 10.25 px frost that lets
+ * text: a 60% tint, white on a light page and the controls' own grey on a dark one (PANEL_DARK), a 10.25 px frost that lets
  * 11% of the sharp page through and is a little heavier at the rim, what shows through 1.5 times
  * as vivid, and a bend that stays close to the edge.
  */
-const CARD = { tint: 0.6, darkTint: 0.6, dark: [0, 0, 0] as Rgb, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7 }
+const CARD = { tint: 0.6, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7 }
 /** Under a control painted in its own colour, the surface's tint covers this much. */
 const FILLED = 0.92
 /** How far a control's face fades out over the surface coming out of it (CSS px). */
 const FACE_SPREAD = 56
 /**
  * The same glass as a GlassCard's props, for a card that belongs to a surface and lies beside it
- * (a menu's submenu): `<GlassCard {...SURFACE_CARD} />`.
+ * (a menu's submenu): `<GlassCard {...surfaceCard(usePanelDark())} />`.
  */
-export const SURFACE_CARD: { surface: GlassSurface; tint: number; blur: number; optics: GlassOptics } = {
+export const surfaceCard = (dark: GlassPanelDark): { surface: GlassSurface; tint: number; blur: number; optics: GlassOptics } => ({
   surface: 'liquid',
   tint: CARD.tint,
   blur: CARD.blur,
@@ -96,9 +96,9 @@ export const SURFACE_CARD: { surface: GlassSurface; tint: number; blur: number; 
     saturation: CARD.saturation,
     bendDepth: CARD.bendDepth,
     bendCurve: CARD.bendCurve,
-    dark: { tintColor: '#000000', borderAlpha: 0 },
+    dark: { tintColor: dark.color, tint: dark.tint, borderAlpha: 0 },
   },
-}
+})
 /** Room around the trigger's own canvas, and around the popup's. */
 const TRIGGER_PAD = 16
 /** How far (px) the control's canvas reaches past the seam, under the popup's, so no line shows where they meet. */
@@ -1063,8 +1063,9 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     let light = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2] > 0.5
     tint = light ? [1, 1, 1] : [0, 0, 0]
     cover = TINT
-    cardCover = light ? CARD.tint : CARD.darkTint
-    cardTint = light ? [1, 1, 1] : CARD.dark
+    const dark = kind === 'liquid' ? PANEL_DARK.liquid : PANEL_DARK.controls
+    cardCover = light ? CARD.tint : dark.tint
+    cardTint = light ? [1, 1, 1] : dark.rgb
     if ('glassFill' in host.dataset) {
       // A control painted in its own CSS background (`data-glass-fill`, as a tinted
       // GlassButtonGroup is): the glass takes that colour whole, and the surface follows it.
