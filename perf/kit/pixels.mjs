@@ -1,6 +1,7 @@
 // Recordings made by frames.mjs, compared byte for byte: the threshold is zero.
 //
-//   node perf/kit/pixels.mjs <reference folder> <other folder> [--also <reference> ...] [--expect-difference] [--prune]
+//   node perf/kit/pixels.mjs <reference folder> <other folder> [--also <reference> ...] [--name <page>@<setting>]
+//        [--expect-difference] [--prune]
 //
 // A frame is the same when its screenshot and every 2D canvas of the page hash the same. Where a
 // screenshot differs it is decoded and the difference is counted: how many pixels, the largest
@@ -25,7 +26,8 @@ import { decodePng } from '../lib/png.mjs'
 
 const args = process.argv.slice(2)
 const alsos = args.flatMap((x, i) => (x === '--also' ? [args[i + 1]] : []))
-const [a, b] = args.filter((x, i) => !x.startsWith('--') && args[i - 1] !== '--also')
+const one = args.includes('--name') ? args[args.indexOf('--name') + 1] : null
+const [a, b] = args.filter((x, i) => !x.startsWith('--') && args[i - 1] !== '--also' && args[i - 1] !== '--name')
 const expectDifference = args.includes('--expect-difference')
 const prune = args.includes('--prune')
 if (!a || !b) throw new Error('two folders: the reference and the one to compare')
@@ -33,8 +35,8 @@ const refs = [a, ...alsos]
 
 const has = (dir, name) => existsSync(path.join(dir, name, 'frames.json'))
 const read = (dir, name) => JSON.parse(readFileSync(path.join(dir, name, 'frames.json'), 'utf8'))
-const names = readdirSync(a).filter((n) => has(a, n) && has(b, n)).sort()
-const only = [...readdirSync(a), ...readdirSync(b)].filter((n) => has(a, n) !== has(b, n))
+const names = readdirSync(a).filter((n) => (!one || n === one) && has(a, n) && has(b, n)).sort()
+const only = one ? [] : [...readdirSync(a), ...readdirSync(b)].filter((n) => has(a, n) !== has(b, n))
 
 /** Pixels of `fb` that no reference has, where the references agree; and those where they do not. */
 function diffPng(files, fb) {

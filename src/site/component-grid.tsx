@@ -3,10 +3,11 @@ import { flushSync } from 'react-dom'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 
-import { CATALOG, type DocPage } from '@/docs/content'
-import { DEMOS } from '@/docs/demos'
+import { CATALOG, type DocEntry } from '@/docs/catalog'
+import type { Parts } from '@/docs/parts'
 
 import type { Locale } from './i18n'
+import { idle } from './idle'
 import { DocLink } from './links'
 import { UI } from './ui'
 
@@ -32,7 +33,6 @@ const onScreen = (el: Element, margin = 0) => {
   const r = el.getBoundingClientRect()
   return r.bottom > -margin && r.top < innerHeight + margin
 }
-const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => fn()) : requestAnimationFrame(() => setTimeout(fn)))
 
 /** These tiles and every tile above them; `now`: before the frame is drawn. */
 function show(ws: Waiting[], now = false) {
@@ -98,8 +98,8 @@ function useDemoShown(index: number) {
   return [shown, stage] as const
 }
 
-function Tile({ page, locale, index, wide = false, inspector = false }: { page: DocPage; locale: Locale; index: number; wide?: boolean; inspector?: boolean }) {
-  const Demo = DEMOS[page.hero!].Component
+function Tile({ page, demos, locale, index, wide = false, inspector = false }: { page: DocEntry; demos: Parts['demos']; locale: Locale; index: number; wide?: boolean; inspector?: boolean }) {
+  const Demo = demos[page.hero!].Component
   const t = UI[locale]
   const [shown, stage] = useDemoShown(index)
   return (
@@ -178,15 +178,15 @@ const WIDE = new Set(['carousel'])
  * each; a tile left without a neighbour moves up beside the last one alone (`grid-flow-dense`),
  * and an odd one out at the end runs full width too.
  */
-export function ComponentGrid({ locale }: { locale: Locale }) {
+export function ComponentGrid({ locale, demos }: { locale: Locale; demos: Parts['demos'] }) {
   const [first, ...rest] = CATALOG
   const narrow = rest.filter((p) => !WIDE.has(p.slug))
   const odd = narrow.length % 2 === 1 ? narrow[narrow.length - 1] : null
   return (
     <div className="grid grid-flow-dense gap-3 sm:grid-cols-2">
-      <Tile page={first} locale={locale} index={0} wide inspector />
+      <Tile page={first} demos={demos} locale={locale} index={0} wide inspector />
       {rest.map((p, i) => (
-        <Tile key={p.slug} page={p} locale={locale} index={i + 1} wide={WIDE.has(p.slug) || p === odd} />
+        <Tile key={p.slug} page={p} demos={demos} locale={locale} index={i + 1} wide={WIDE.has(p.slug) || p === odd} />
       ))}
     </div>
   )

@@ -4,10 +4,11 @@ import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useRef, type CSSProperties } from 'react'
 
 import { GlassSlideToConfirm } from '@/components/liquid-glass'
-import { CATALOG } from '@/docs/content'
+import { CATALOG } from '@/docs/catalog'
 import { FrameSection, column } from '#/site/chrome'
 import { Frameworks } from '#/site/frameworks'
 import { CodeBlock, InstallCommand } from '#/site/code'
+import { idle } from '#/site/idle'
 import { DocLink } from '#/site/links'
 import { SWEEP, pullPage, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'
 import { LANDING_TURN } from '#/site/landing-turn'
@@ -90,8 +91,10 @@ function Home() {
     const pill = slide.current?.querySelector('[data-glass-value]')
     if (pill) return pullPage(pill, LANDING_TURN.from)
   }, [])
+  const docs = { to: '/{-$locale}/docs', params: p } as const
+  // The docs are fetched while the page is at rest, so that the turn never waits for them.
+  useEffect(() => void idle(() => void router.preloadRoute(docs).catch(() => {})), [router, locale])
   const openDocs = async () => {
-    const docs = { to: '/{-$locale}/docs', params: p } as const
     const loaded = router.preloadRoute(docs).catch(() => {})
     const pill = slide.current?.querySelector('[data-glass-value]')
     if (pill) {

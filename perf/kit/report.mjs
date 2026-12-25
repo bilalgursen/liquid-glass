@@ -11,7 +11,8 @@
 //   gpu       the same for the GPU process's main thread, and its decoder commands by name
 //             (which copy and which upload path the browser took: CopySubTextureCHROMIUM is a
 //             canvas uploaded GPU to GPU, TexSubImage2D with pixels is one that went through the
-//             processor, CopySharedImageINTERNAL is a WebGL canvas copied out for drawImage)
+//             processor, CopySharedImageINTERNAL is a WebGL canvas copied out for drawImage, or a 2D
+//             canvas on the page drawn on without having been cleared whole: Chrome copies it first)
 //   layout    Layout passes that script forced (they carry the stack that asked), by caller
 //   gc        garbage collections and their pauses
 //   frames    the gaps between the frames the compositor drew

@@ -2,7 +2,7 @@ import { Link, useHydrated } from '@tanstack/react-router'
 import { Fragment, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 
 import { Badge } from '@/components/ui/badge'
-import { CATALOG, PAGES, VERSION } from '@/docs/content'
+import { CATALOG, PAGES, VERSION } from '@/docs/catalog'
 
 import { LOCALES, LOCALE_KEY, REPO_URL, SITE_ORIGIN, localeParam, type Locale } from './i18n'
 import { DocLink, exactActive } from './links'

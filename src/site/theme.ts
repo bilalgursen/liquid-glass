@@ -55,7 +55,7 @@ const PALETTE = {
   light: { a: [0.2145, 0.5587, 0.8347], b: [0.258, 0.2285, 0.173], c: [0.5, 0.5, 0.5], d: [0.3511, 0.9302, 0.6401] },
 }
 
-/** The kit's turn, fetched when the switch is first reached for (not every page has the kit loaded). */
+/** The kit's turn, fetched once the page is at rest or the switch is reached for (not every page has the kit loaded). */
 const sweep = () => import('@/components/liquid-glass/glass-sweep')
 export const warmTheme = () => void sweep().catch(() => {})
 

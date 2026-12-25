@@ -1327,12 +1327,20 @@ function Arrives({ vertical = false, steps = false, children, ...rest }: { verti
       let parted = !bud
       let clock = 0
       let rested = 0
+      // (On a first load the glass that draws the bud may still wait for its program: the arrival waits for it, a while at most.)
+      const glass = column.querySelector(BODY)
+      let waited = 0
       const write = () => {
         column.style.translate = `0 ${(up.x * rise).toFixed(2)}px`
         column.style.opacity = Math.min(1, Math.max(0, (1 - up.x) / 0.6)).toFixed(3)
       }
       write()
       stop = engine.drive((dt) => {
+        if (glass && waited < 5 && engine.awaits(glass)) {
+          waited += dt
+          return true
+        }
+        waited = 5
         stepSpring(up, 0, spring, dt)
         write()
         if (!parted && Math.abs(up.x) < part) {

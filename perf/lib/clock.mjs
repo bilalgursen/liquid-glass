@@ -8,7 +8,9 @@
 export const clockSource = ({ epoch = null } = {}) =>
   epoch === null
     ? CLOCK
-    : CLOCK.replace('const t0 = nNow(), d0 = Date.now()', `const t0 = nNow(), d0 = ${Number(epoch)}`)
+    : // (And `performance.now()` starts at one number, not at however many ms this launch took: what
+      // is done every so often, 200 ms being just twelve frames, fell on one frame or the next by it.)
+      CLOCK.replace('const t0 = nNow(), d0 = Date.now()', `const t0 = 100, d0 = ${Number(epoch)}`)
         .replace(
           '/*DATE*/',
           `const NDate = Date
@@ -75,6 +77,10 @@ export const CLOCK = `(() => {
       if (next.every) next.at += next.every; else timers.delete(key)
       call(next.cb, ...next.a)
     }
+    // A browser moves its animations on before it runs a frame's callbacks: what they read of a moving
+    // host is this frame's. (And one that has just begun is the clock's from here on: read by a callback
+    // first, it stood wherever its own few real milliseconds had taken it, elsewhere on every run.)
+    sync()
     const run = [...rafs.values()]
     rafs.clear()
     for (const cb of run) call(cb, t0 + vt)

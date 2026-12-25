@@ -1,4 +1,6 @@
 import { createRouter as createTanStackRouter } from '@tanstack/react-router'
+
+import { loadOpenPage } from './docs/parts'
 import { routeTree } from './routeTree.gen'
 
 export function getRouter() {
@@ -6,6 +8,10 @@ export function getRouter() {
     routeTree,
     scrollRestoration: true,
     defaultPreload: 'intent',
+    // What a route loads was written with the site and never goes stale.
+    defaultStaleTime: Infinity,
+    defaultPreloadStaleTime: Infinity,
+    hydrate: loadOpenPage,
   })
 }
 

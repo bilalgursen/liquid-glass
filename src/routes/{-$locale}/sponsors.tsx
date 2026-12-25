@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { DocsShell } from '#/site/doc-page'
+import { DocsShell } from '#/site/docs-shell'
 import { alternateLinks, localeFromParam, shareMeta } from '#/site/i18n'
 import { SponsorsPage } from '#/site/sponsors'
 import { UI } from '#/site/ui'

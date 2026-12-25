@@ -1,6 +1,7 @@
 // GPU time of the WebGL calls of a page's main motion, a call at a time
 // (EXT_disjoint_timer_query_webgl2, TIME_ELAPSED around each call), on this machine's GPU.
 //   node perf/kit/gpu.mjs --url http://127.0.0.1:5221 [--pages slide-to-confirm,landing] [--dpr 2] [--runs 3]
+//        [--profile phone,desktop] [--theme light,dark] [--device 9222] [--out gpu.json]
 // Read it for the shares between the calls and for how a call's time grows with its pixels, never
 // as a phone's milliseconds: slowing the processor does not slow the GPU, and this GPU is not a
 // phone's. Queries cannot nest, so every call is its own query; a query costs a little itself, the
@@ -8,14 +9,18 @@
 import { needWebSocket } from '../lib/cdp.mjs'
 import { pagesOf } from './pages.mjs'
 import { runOnce } from './measure.mjs'
+import { keyOf, optOf, settingsOf } from './settings.mjs'
 import { median, mad } from './stats.mjs'
+import { writeFileSync } from 'node:fs'
 needWebSocket()
 
 const args = process.argv.slice(2)
-const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback)
+const opt = optOf(args)
 const url = opt('url', 'http://127.0.0.1:5221').replace(/\/$/, '')
-const dpr = Number(opt('dpr', 2))
+const settings = settingsOf(opt, { dpr: '2' })
 const runs = Number(opt('runs', 3))
+const out = opt('out', null)
+const kept = {}
 const CALLS = ['drawArrays', 'generateMipmap', 'texSubImage2D', 'texImage2D', 'clear', 'blitFramebuffer']
 
 const PROBE = `(() => {
@@ -67,11 +72,11 @@ const PROBE = `(() => {
   G.dump = () => ({ frames: G.frames, ctx: G.ctx.map((c) => ({ id: c.id, ext: c.ext, size: c.canvas.width + 'x' + c.canvas.height, left: c.pending.length, disjoint: c.disjoint, sums: c.sums, counts: c.counts, px: c.px })) })
 })()`
 
-for (const page of pagesOf(opt('pages', 'slide-to-confirm'))) {
+for (const page of pagesOf(opt('pages', 'slide-to-confirm'))) for (const setting of settings) {
   const seen = {}
   let note = ''
   for (let i = 0; i < runs; i++) {
-    const run = await runOnce({ url, page, dpr, inject: [PROBE], extra: `new Promise((r) => setTimeout(() => r(__gpu.dump()), 400))` })
+    const run = await runOnce({ url, page, setting, windows: ['motion'], inject: [PROBE], extra: `new Promise((r) => setTimeout(() => r(__gpu.dump()), 400))` })
     const d = run.extra
     note = `contexts ${d.ctx.map((c) => `${c.size}${c.ext ? '' : ' (no timer)'}`).join(', ')}; unread ${d.ctx.reduce((s, c) => s + c.left, 0)}; disjoint ${d.ctx.reduce((s, c) => s + c.disjoint, 0)}; motion frames ${d.frames.motion ?? 0}`
     const total = {}
@@ -81,7 +86,9 @@ for (const page of pagesOf(opt('pages', 'slide-to-confirm'))) {
     }
     for (const [k, t] of Object.entries(total)) (seen[k] ??= []).push(t)
   }
-  console.log(`\n${page.slug} @${dpr}x   ${runs} runs   ${note}`)
+  kept[keyOf(page, setting)] = { note, calls: seen }
+  if (out) writeFileSync(out, JSON.stringify(kept, null, 1))
+  console.log(`\n${keyOf(page, setting)}   ${runs} runs   ${note}`)
   for (const k of Object.keys(seen).sort()) {
     const ms = seen[k].map((t) => t.ms)
     const each = seen[k].map((t) => (t.ms / t.n) * 1000)

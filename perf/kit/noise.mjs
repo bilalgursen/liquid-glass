@@ -6,6 +6,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { HEADLINE } from './measure.mjs'
+import { RUN } from './settings.mjs'
 import { THRESHOLD, barOf, round, summarise } from './stats.mjs'
 
 const args = process.argv.slice(2)
@@ -16,8 +17,8 @@ if (!dir) throw new Error('the folder measure.mjs wrote its runs to')
 
 export function runsOf(folder) {
   const groups = new Map()
-  for (const f of readdirSync(folder).filter((f) => /@\dx-\d+\.json$/.test(f)).sort()) {
-    const key = f.replace(/-\d+\.json$/, '')
+  for (const f of readdirSync(folder).filter((f) => RUN.test(f)).sort()) {
+    const key = RUN.exec(f)[1]
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(JSON.parse(readFileSync(path.join(folder, f), 'utf8')).measures)
   }

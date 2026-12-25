@@ -8,10 +8,12 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { NumberPop } from '@/components/ui/number-pop'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { CATALOG, CHANGE_KINDS, RELEASES, minorOf, pageBySlug, type Change, type ChangeKind, type Release } from '@/docs/content'
+import { CATALOG, CHANGE_KINDS, pageBySlug } from '@/docs/catalog'
+import type { Change, ChangeKind } from '@/docs/content'
+import { releasesIn, type Release } from '@/docs/parts'
 
 import { Inline } from './chrome'
-import { Toc } from './doc-page'
+import { Toc } from './docs-shell'
 import { localizedPath, type Locale } from './i18n'
 import { DocLink } from './links'
 import { formatDate, KindPill } from './release'
@@ -27,10 +29,9 @@ export type ChangelogSearch = { kind?: ChangeKind; c?: string }
 function groupsOf(releases: Release[]) {
   const out: { minor: string; releases: Release[] }[] = []
   for (const r of releases) {
-    const m = minorOf(r.version)
     const last = out[out.length - 1]
-    if (last?.minor === m) last.releases.push(r)
-    else out.push({ minor: m, releases: [r] })
+    if (last?.minor === r.minor) last.releases.push(r)
+    else out.push({ minor: r.minor, releases: [r] })
   }
   return out
 }
@@ -124,6 +125,7 @@ function Patches({ releases, locale }: { releases: Release[]; locale: Locale }) 
 
 export function ChangelogPage({ locale, search }: { locale: Locale; search: ChangelogSearch }) {
   const t = UI[locale].changelog
+  const RELEASES = releasesIn(locale)
   const navigate = useNavigate()
   const filtering = !!(search.kind || search.c)
   const set = (next: ChangelogSearch) => void navigate({ to: '.', search: next, replace: true, resetScroll: false })
@@ -131,7 +133,7 @@ export function ChangelogPage({ locale, search }: { locale: Locale; search: Chan
   const groups = useMemo(() => {
     const visible = RELEASES.map((r) => ({ ...r, changes: r.changes.filter((c) => matches(c, search)) })).filter((r) => r.changes.length)
     return groupsOf(visible)
-  }, [search])
+  }, [RELEASES, search])
 
   const toc = useMemo(
     () =>
@@ -149,7 +151,7 @@ export function ChangelogPage({ locale, search }: { locale: Locale; search: Chan
     const by = Object.fromEntries(CHANGE_KINDS.map((k) => [k, scoped.filter((c) => c.kind === k).length])) as Record<ChangeKind, number>
     const total = RELEASES.reduce((n, r) => n + r.changes.length, 0)
     return { by, all: scoped.length, total, shown: groups.reduce((n, g) => n + g.releases.reduce((m, r) => m + r.changes.length, 0), 0) }
-  }, [search, groups])
+  }, [RELEASES, search, groups])
 
   // The count inside a chip: tertiary on a resting chip, the chip's own colour once it is on.
   const count = 'text-micro tabular-nums text-faint in-data-[state=on]:text-background/75'
