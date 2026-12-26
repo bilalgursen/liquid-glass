@@ -635,7 +635,19 @@ async function createRuntime(first?: GlassViewSpec) {
       for (const v of views) {
         if (v.canvas === entry.target) {
           v.visible = entry.isIntersecting
-          if (v.visible) v.dirty = true
+          if (v.visible) {
+            v.dirty = true
+          } else {
+            // Release offscreen scratch canvas & GPU texture while off-screen;
+            // v.canvas keeps its rendered bitmap so scrolling back has no blank flash.
+            v.bgCanvas.width = 0
+            v.bgCanvas.height = 0
+            gl.deleteTexture(v.bgTex)
+            v.bgTex = null
+            v.painted = v.sent = v.inked = v.fresh = null
+            v.devW = 0
+            v.devH = 0
+          }
         }
       }
     }
@@ -662,10 +674,14 @@ async function createRuntime(first?: GlassViewSpec) {
     v.devW = devW
     v.devH = devH
     v.dpr = dpr
-    v.canvas.width = devW
-    v.canvas.height = devH
-    v.bgCanvas.width = devW
-    v.bgCanvas.height = devH
+    if (v.canvas.width !== devW || v.canvas.height !== devH) {
+      v.canvas.width = devW
+      v.canvas.height = devH
+    }
+    if (v.bgCanvas.width !== devW || v.bgCanvas.height !== devH) {
+      v.bgCanvas.width = devW
+      v.bgCanvas.height = devH
+    }
     v.painted = v.sent = null
   }
 
@@ -1109,6 +1125,11 @@ async function createRuntime(first?: GlassViewSpec) {
           views.delete(view)
           io.unobserve(canvas)
           gl.deleteTexture(view.bgTex)
+          view.bgTex = null
+          view.bgCanvas.width = 0
+          view.bgCanvas.height = 0
+          canvas.width = 0
+          canvas.height = 0
         },
       }
     },

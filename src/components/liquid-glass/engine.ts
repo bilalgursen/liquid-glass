@@ -387,6 +387,8 @@ export type GlassPart = 'face' | 'tab' | 'frame' | 'bend' | 'pass' | 'drops' | '
 export type GlassEngine = {
   add: (view: GlassView) => void
   remove: (view: GlassView) => void
+  /** Releases GPU textures for a view that is hidden or off-screen without unregistering it. */
+  release?: (view: GlassView) => void
   /**
    * Glass that needs these parts of the shader is coming (GlassPart; left out: a lens with a
    * `face` or `refraction.tab`): its program is made ready ahead of the first frame that needs it.
@@ -2411,8 +2413,10 @@ function createEngine(): GlassEngine | null {
 
   // Shared canvases for textured lenses: what lies beneath, and what rides on top.
   // Each view keeps its own pair of textures, so a frame that only moves the light re-uses them.
-  const layer = () => {
+  const layer = (w = 0, h = 0) => {
     const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
     return { canvas, ctx: canvas.getContext('2d') }
   }
   const filters = (mipmapped: boolean) => {
@@ -2488,9 +2492,8 @@ function createEngine(): GlassEngine | null {
     if (levels) gl.generateMipmap(gl.TEXTURE_2D)
     return part ?? null
   }
-  const back = layer()
   const front = layer()
-  if (!back.ctx || !front.ctx) return null
+  if (!front.ctx) return null
   // The pair is kept per size, for the sizes last drawn: one pair sized to every view in turn was
   // given a new backing store for each of them, on every frame. The front canvas is made when a
   // painter first asks for one.
@@ -2500,12 +2503,7 @@ function createEngine(): GlassEngine | null {
   const LAYER_SIZES = 12
   const layersOf = new Map<string, Layers>()
   let layerUse = 0
-  const sized = (w: number, h: number) => {
-    const l = layer()
-    l.canvas.width = w
-    l.canvas.height = h
-    return l
-  }
+  const sized = (w: number, h: number) => layer(w, h)
   const layersFor = (w: number, h: number, fw: number, fh: number, of: string) => {
     const key = `${w}x${h}|${fw}x${fh}`
     let l = layersOf.get(key)
@@ -2605,6 +2603,8 @@ function createEngine(): GlassEngine | null {
   const GLANCE = 0.25
   const GLANCE_APART = 2
   const glance = document.createElement('canvas')
+  glance.width = 0
+  glance.height = 0
   const glanceCtx = glance.getContext('2d', { willReadFrequently: true })
   const glanceOf = (from: HTMLCanvasElement) => {
     if (!glanceCtx) return null
@@ -4043,6 +4043,24 @@ function createEngine(): GlassEngine | null {
     gl.deleteTexture(k.tex)
     keeps.delete(v)
   }
+  const releaseTextures = (v: GlassView) => {
+    const a = mirrored.get(v)
+    if (a) {
+      mirrored.delete(v)
+      turning.delete(v)
+      clearTimeout(a.timer)
+      gl.deleteTexture(a.pic.tex)
+      gl.deleteTexture(a.was.tex)
+      gl.deleteTexture(a.next.tex)
+    }
+    unkeep(v)
+    const p = painted.get(v)
+    if (p) {
+      painted.delete(v)
+      gl.deleteTexture(p.back.tex)
+      gl.deleteTexture(p.front.tex)
+    }
+  }
   /** Where this glass's frost is kept: its body's box, or its whole canvas where it is more than its body. Undefined: there is no room for it. */
   const keepOf = (v: GlassView, m: GlassLens, dpr: number, devW: number, devH: number, melted: number): Kept | undefined => {
     const more = melted > 0 || !!m.blob || (m.droplet?.r ?? 0) > 0 || !!m.droplets?.length
@@ -5104,6 +5122,7 @@ function createEngine(): GlassEngine | null {
       }
       nears.delete(v)
       shownButtons.delete(v)
+      scrolling.beside.delete(v)
       v.near = undefined
       const pulled = pulls.get(v)
       if (pulled) {
@@ -5113,21 +5132,17 @@ function createEngine(): GlassEngine | null {
         if (host && pulled.moved) host.style.translate = ''
         if (host && pulled.scaled) host.style.scale = ''
       }
-      const a = mirrored.get(v)
-      if (a) {
-        mirrored.delete(v)
-        turning.delete(v)
-        clearTimeout(a.timer)
-        gl.deleteTexture(a.pic.tex)
-        gl.deleteTexture(a.was.tex)
-        gl.deleteTexture(a.next.tex)
+      releaseTextures(v)
+    },
+    release: (v) => {
+      releaseTextures(v)
+      const on = shown.get(v)
+      if (on) {
+        on.box = ''
+        on.sent.length = 0
+        on.still = 0
       }
-      unkeep(v)
-      const p = painted.get(v)
-      if (!p) return
-      painted.delete(v)
-      gl.deleteTexture(p.back.tex)
-      gl.deleteTexture(p.front.tex)
+      tidyLater()
     },
     wake,
     light: (v, how) => {

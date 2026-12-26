@@ -56,7 +56,10 @@ export function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, class
     let still = false
     let rate = 1
     let hovered = false
-    const snap = { canvas: document.createElement('canvas'), small: document.createElement('canvas'), stale: true, at: 0 }
+    const smallCanvas = document.createElement('canvas')
+    smallCanvas.width = 0
+    smallCanvas.height = 0
+    const snap = { small: smallCanvas, stale: true, at: 0 }
 
     const measure = () => {
       w = host.offsetWidth
@@ -127,10 +130,14 @@ export function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, class
                 snap.at = now
                 const sw = Math.max(1, Math.round(W / 4))
                 const sh = Math.max(1, Math.round(H / 4))
-                snap.small.width = sw
-                snap.small.height = sh
+                if (snap.small.width !== sw || snap.small.height !== sh) {
+                  snap.small.width = sw
+                  snap.small.height = sh
+                }
                 const sc = snap.small.getContext('2d')
                 if (sc) {
+                  sc.setTransform(1, 0, 0, 1, 0, 0)
+                  sc.clearRect(0, 0, sw, sh)
                   sc.setTransform(dpr / 4, 0, 0, dpr / 4, (padX * dpr) / 4, (padTop * dpr) / 4)
                   sc.fillStyle = rgbCss(surface)
                   sc.fillRect(-padX, -padTop, W, H)
@@ -215,7 +222,16 @@ export function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, class
     }
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
-      dirty()
+      if (!entry.isIntersecting) {
+        if (snap.small.width > 0 || snap.small.height > 0) {
+          snap.small.width = 0
+          snap.small.height = 0
+        }
+        snap.stale = true
+        engine.release?.(view)
+      } else {
+        dirty()
+      }
     })
     io.observe(host)
     const ro = new ResizeObserver(dirty)
@@ -234,7 +250,10 @@ export function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, class
     engine.add(view)
     return () => {
       engine.remove(view)
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      canvas.width = 0
+      canvas.height = 0
+      snap.small.width = 0
+      snap.small.height = 0
       io.disconnect()
       ro.disconnect()
       parent?.removeEventListener('pointerenter', enter)
@@ -251,6 +270,8 @@ export function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, class
       <GlassStyles />
       <canvas
         ref={canvasRef}
+        width={0}
+        height={0}
         aria-hidden
         style={{ position: 'absolute', maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }}
       />

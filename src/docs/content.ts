@@ -3691,6 +3691,20 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '4.0.6',
+    date: '2026-12-26',
+    title: t('Off-screen and closed glass releases its canvases and GPU textures.', 'Ekran dışındaki ve kapalı cam, tuvalleri ile GPU dokularını serbest bırakıyor.'),
+    changes: [
+      {
+        kind: 'improved',
+        text: t(
+          'Off-screen glass layers, closed popups, and off-screen controls (`Switch`, `Checkbox`, `RangeSlider`) now release their off-screen scratch canvases and WebGL2 textures (including kept frost layers) while keeping visible bitmaps intact so scrolling back never flashes blank. Unmeasured and unmounted `<canvas>` elements no longer retain browser-default 300×150 backing stores, and `GlassSlideToConfirm` and `GlassBadge` reuse their scratch canvases instead of reallocating them.',
+          'Ekran dışındaki cam katmanları, kapalı açılır yüzeyler ve ekran dışındaki denetimler (`Switch`, `Checkbox`, `RangeSlider`) artık ekran dışı ara tuvalleri ile WebGL2 dokularını (tutulan buz katmanları dâhil) serbest bırakıyor; görünür bit eşlemleri koruduğu için geri kaydırınca boş parlamıyor. Henüz ölçülmemiş veya kaldırılmış `<canvas>` öğeleri artık tarayıcının varsayılan 300×150 belleğini tutmuyor; `GlassSlideToConfirm` ve `GlassBadge` ara tuvallerini yeniden ayırmak yerine tekrar kullanıyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '4.0.5',
     date: '2026-12-25',
     title: t('What opens has the colour of its button.', 'Açılan yüzey, butonunun renginde.'),

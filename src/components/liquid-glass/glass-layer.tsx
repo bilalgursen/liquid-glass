@@ -652,8 +652,11 @@ export function GlassLayer({
     let pressed = false
     let hovered = false
     let ready = false
+    const pageCanvas = document.createElement('canvas')
+    pageCanvas.width = 0
+    pageCanvas.height = 0
     const page = {
-      canvas: document.createElement('canvas'),
+      canvas: pageCanvas,
       ctx: null as CanvasRenderingContext2D | null,
       key: '',
       at: 0,
@@ -1467,12 +1470,31 @@ export function GlassLayer({
     target.addEventListener('pointercancel', onUp)
     target.addEventListener('pointerenter', onEnter)
     target.addEventListener('pointerleave', onLeave)
+    const releaseOffscreenPage = () => {
+      clearTimeout(page.timer)
+      page.timer = 0
+      if (page.canvas.width > 0 || page.canvas.height > 0) {
+        page.canvas.width = 0
+        page.canvas.height = 0
+      }
+      page.stale = true
+      page.size = ''
+      page.key = ''
+      page.read = ''
+      page.notes.length = 0
+      levelsOf = ''
+    }
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
       // Glass this large has its frost worked out beforehand (FROST_PASS in the engine): it says so before it is first drawn.
       const { width, height } = entry.boundingClientRect
       if (clear && view.parts && !view.parts.includes('pass') && width * height * Math.min(window.devicePixelRatio || 1, 2) ** 2 >= 120_000) engine.prepare((view.parts = [...view.parts, 'pass']))
-      dirty()
+      if (!entry.isIntersecting) {
+        releaseOffscreenPage()
+        engine.release?.(view)
+      } else {
+        dirty()
+      }
     })
     io.observe(host)
     const ro = new ResizeObserver(dirty)
@@ -1534,10 +1556,11 @@ export function GlassLayer({
 
     return () => {
       engine.remove(view)
-      clearTimeout(page.timer)
+      releaseOffscreenPage()
       clearTimeout(letGo)
       clearTimeout(readLater)
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      canvas.width = 0
+      canvas.height = 0
       io.disconnect()
       ro.disconnect()
       host.removeEventListener('glass-measure', dirty)
@@ -1565,6 +1588,8 @@ export function GlassLayer({
       <GlassStyles />
       <canvas
         ref={canvasRef}
+        width={0}
+        height={0}
         aria-hidden
         style={{ position: 'absolute', zIndex: -1, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }}
       />

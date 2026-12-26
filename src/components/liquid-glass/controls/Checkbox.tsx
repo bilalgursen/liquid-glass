@@ -117,6 +117,8 @@ export function useGlassCap({
     <>
       <canvas
         ref={canvasRef}
+        width={0}
+        height={0}
         aria-hidden="true"
         className="pointer-events-none absolute"
         style={{ left: -MARGIN.x * unit, top: -MARGIN.top * unit, ...size, visibility: failed ? 'hidden' : undefined }}

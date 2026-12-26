@@ -33,7 +33,12 @@ const busyOf = (levels: GlassLevels) => smooth(0.1, 0.4, levels.detail)
 let reader: CanvasRenderingContext2D | null | undefined
 /** Reads a box of a picture (px of that picture; `scale`: how many of them make a CSS px) over the colour that shows where it is empty. */
 export function readLevels(picture: HTMLCanvasElement, box: { x: number; y: number; w: number; h: number }, scale: number, fill: string): GlassLevels | null {
-  if (reader === undefined) reader = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  if (reader === undefined) {
+    const c = document.createElement('canvas')
+    c.width = 0
+    c.height = 0
+    reader = c.getContext('2d', { willReadFrequently: true })
+  }
   // Points 1.5 CSS px apart tell text from colour: the box keeps its CSS size, unless it is huge.
   const w = Math.max(2, Math.min(READ, Math.round(box.w / scale)))
   const h = Math.max(2, Math.min(READ, Math.round(box.h / scale)))

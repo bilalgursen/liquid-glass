@@ -545,11 +545,15 @@ const handBack = (e: Event) => e.preventDefault()
  */
 function createBend(frame: HTMLElement, viewport: HTMLElement, canvases: HTMLCanvasElement[], tuned: () => { bend: typeof CAROUSEL.bend | null; soft: { blur: number; edge: number } | null }, again: () => void, vertical: boolean) {
   const sheet = document.createElement('canvas')
+  sheet.width = 0
+  sheet.height = 0
   const pen = sheet.getContext('2d')
   if (!pen) return null
   const sides: { canvas: HTMLCanvasElement; gl: WebGL2RenderingContext; made: ReturnType<typeof buildBend>; version: number }[] = []
   /** Gives back what an end holds. The canvases are React's: one that has left the page gives its context back too, since a page may only hold so many. One that stays (this effect only runs again: React's StrictMode, a hot update) keeps it, because a canvas whose context was given back never gets another, and the glass would be gone until the page is loaded again. */
   const free = () => {
+    sheet.width = 0
+    sheet.height = 0
     for (const { canvas, gl, made } of sides) {
       if (made) {
         gl.deleteProgram(made.program)
@@ -1113,8 +1117,8 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
           {children}
         </CarouselContent>
       </CarouselViewport>
-      {drawn && <canvas ref={startRef} aria-hidden data-glass-carousel-glass="" className="pointer-events-none absolute" />}
-      {drawn && <canvas ref={endRef} aria-hidden data-glass-carousel-glass="" className="pointer-events-none absolute" />}
+      {drawn && <canvas ref={startRef} width={0} height={0} aria-hidden data-glass-carousel-glass="" className="pointer-events-none absolute" />}
+      {drawn && <canvas ref={endRef} width={0} height={0} aria-hidden data-glass-carousel-glass="" className="pointer-events-none absolute" />}
       {soft && <Blur ref={blurRef} side={vertical ? 'top' : 'left'} edge={edge} blur={blur} />}
       {soft && <Blur side={vertical ? 'bottom' : 'right'} edge={edge} blur={blur} />}
     </div>
