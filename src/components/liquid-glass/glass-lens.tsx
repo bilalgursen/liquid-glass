@@ -315,7 +315,10 @@ export function GlassLens({ value, orientation, disabled = false, surface: ownSu
     }
 
     // A lens over a track of glass: the page behind the track, pictured once for each place the track is seen at.
-    const page = { canvas: document.createElement('canvas'), key: '', stale: true }
+    const pageCanvas = document.createElement('canvas')
+    pageCanvas.width = 0
+    pageCanvas.height = 0
+    const page = { canvas: pageCanvas, key: '', stale: true }
     const again = () => {
       view.dirty = true
       engine.wake()
@@ -705,7 +708,17 @@ export function GlassLens({ value, orientation, disabled = false, surface: ownSu
     addEventListener('scroll', onScroll, { passive: true, capture: true })
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
-      look()
+      if (!entry.isIntersecting) {
+        if (page.canvas.width > 0 || page.canvas.height > 0) {
+          page.canvas.width = 0
+          page.canvas.height = 0
+        }
+        page.stale = true
+        page.key = ''
+        engine.release?.(view)
+      } else {
+        look()
+      }
     })
     io.observe(root)
     const ro = new ResizeObserver(() => {
@@ -721,7 +734,10 @@ export function GlassLens({ value, orientation, disabled = false, surface: ownSu
 
     return () => {
       engine.remove(view)
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      canvas.width = 0
+      canvas.height = 0
+      page.canvas.width = 0
+      page.canvas.height = 0
       io.disconnect()
       clearTimeout(looking)
       removeEventListener('scroll', onScroll, { capture: true })
@@ -753,6 +769,8 @@ export function GlassLens({ value, orientation, disabled = false, surface: ownSu
       <GlassStyles />
       <canvas
         ref={canvasRef}
+        width={0}
+        height={0}
         aria-hidden
         style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }}
       />

@@ -233,7 +233,26 @@ type Page = {
   timer: number
 }
 
-const newPage = (): Page => ({ canvas: document.createElement('canvas'), ctx: null, key: '', at: 0, stale: true, fill: '', size: '', left: 0, top: 0, sx: 0, sy: 0, pinned: [], rigid: false, notes: [], scrolled: false, timer: 0 })
+const newPage = (): Page => {
+  const canvas = document.createElement('canvas')
+  canvas.width = 0
+  canvas.height = 0
+  return { canvas, ctx: null, key: '', at: 0, stale: true, fill: '', size: '', left: 0, top: 0, sx: 0, sy: 0, pinned: [], rigid: false, notes: [], scrolled: false, timer: 0 }
+}
+
+const releasePage = (p: Page | null) => {
+  if (!p) return
+  clearTimeout(p.timer)
+  p.timer = 0
+  if (p.canvas.width > 0 || p.canvas.height > 0) {
+    p.canvas.width = 0
+    p.canvas.height = 0
+  }
+  p.stale = true
+  p.size = ''
+  p.key = ''
+  p.notes.length = 0
+}
 
 /** The shared physics and shape of one popup: the anchor's canvas and the surface's both draw it. */
 function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: GlassPopupFrom) {
@@ -1497,7 +1516,12 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     el.addEventListener('pointerleave', onLeave)
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
-      dirty()
+      if (!entry.isIntersecting && !isOpen()) {
+        for (const p of pages) releasePage(p)
+        e.release?.(view)
+      } else {
+        dirty()
+      }
     })
     io.observe(el)
     const ro = new ResizeObserver(dirty)
@@ -1536,11 +1560,11 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       setLabel('')
       pressed = hovered = false
       e.remove(view)
-      for (const o of [canvas, page.canvas]) o.width = o.height = 0
+      canvas.width = canvas.height = 0
       io.disconnect()
       ro.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
-      for (const p of pages) clearTimeout(p.timer)
+      for (const p of pages) releasePage(p)
       delete el.dataset.glassReady
       delete el.dataset.glassTone
       triggerView = null
@@ -1577,6 +1601,12 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         const s = shape()
         if (!s?.c || (s.t < 0.004 && !isOpen())) {
           panelDrawn = false
+          releasePage(page)
+          if (canvas.width > 0 || canvas.height > 0) {
+            canvas.width = 0
+            canvas.height = 0
+          }
+          e.release?.(view)
           return null
         }
         const { a, c } = s
@@ -1686,23 +1716,32 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     ro.observe(el)
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
-      dirty()
+      if (!entry.isIntersecting && !isOpen()) {
+        releasePage(page)
+        if (canvas.width > 0 || canvas.height > 0) {
+          canvas.width = 0
+          canvas.height = 0
+        }
+        e.release?.(view)
+      } else {
+        dirty()
+      }
     })
     io.observe(el)
     e.add(view)
-    dirty()
+    if (view.visible) dirty()
     return () => {
       e.remove(view)
       el.removeEventListener('pointerdown', onPick)
       el.removeEventListener('keydown', onKey)
       // (Both are made anew by the next opening: their pixels are given back now, not when the browser clears up.)
-      for (const o of [canvas, page.canvas]) o.width = o.height = 0
+      canvas.width = canvas.height = 0
       mo.disconnect()
       ro.disconnect()
       io.disconnect()
       delete el.dataset.glassTone
       panelView = null
-      clearTimeout(page.timer)
+      releasePage(page)
       panelPage = null
       panelDrawn = false
       content = null
@@ -1774,7 +1813,7 @@ export function GlassPopupSurface({ popup: morph }: { popup: GlassPopup }) {
   useEffect(() => morph.setPanel(canvasRef.current, holdRef.current, shadowRef.current), [morph])
   return (
     <>
-      <canvas ref={canvasRef} aria-hidden style={canvasStyle} />
+      <canvas ref={canvasRef} width={0} height={0} aria-hidden style={canvasStyle} />
       <span ref={holdRef} aria-hidden data-glass-hold="" />
       <span ref={shadowRef} aria-hidden data-glass-card-shadow="" />
     </>
@@ -1791,7 +1830,7 @@ export function GlassPopupAnchor({ popup }: { popup: GlassPopup }) {
       <style href="liquid-glass-popup" precedence="default">
         {CSS}
       </style>
-      <canvas ref={canvasRef} aria-hidden style={canvasStyle} />
+      <canvas ref={canvasRef} width={0} height={0} aria-hidden style={canvasStyle} />
     </>
   )
 }

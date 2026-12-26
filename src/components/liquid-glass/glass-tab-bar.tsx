@@ -129,9 +129,15 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     let lost = false
 
     // What the lens shows: the page behind the bar and the tabs, each pictured once a press.
-    const page = { canvas: document.createElement('canvas'), stale: true }
+    const pageCanvas = document.createElement('canvas')
+    pageCanvas.width = 0
+    pageCanvas.height = 0
+    const labelsCanvas = document.createElement('canvas')
+    labelsCanvas.width = 0
+    labelsCanvas.height = 0
+    const page = { canvas: pageCanvas, stale: true }
     /** (`shown`: they have been handed to the engine since they were taken.) */
-    const labels = { canvas: document.createElement('canvas'), stale: true, shown: false }
+    const labels = { canvas: labelsCanvas, stale: true, shown: false }
     let surface: Rgb = [1, 1, 1]
     let pillColor = ''
     const dprNow = () => Math.min(window.devicePixelRatio || 1, 2)
@@ -432,6 +438,13 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     addEventListener('scroll', onScroll, { passive: true, capture: true })
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
+      if (!entry.isIntersecting) {
+        page.canvas.width = page.canvas.height = 0
+        labels.canvas.width = labels.canvas.height = 0
+        page.stale = labels.stale = true
+        labels.shown = false
+        engine.release?.(view)
+      }
     })
     io.observe(host)
     const ro = new ResizeObserver(() => {
@@ -451,6 +464,9 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       letGo()
       stop()
       engine.remove(view)
+      page.canvas.width = page.canvas.height = 0
+      labels.canvas.width = labels.canvas.height = 0
+      canvas.width = canvas.height = 0
       io.disconnect()
       ro.disconnect()
       host.removeEventListener('pointerdown', onDown)
@@ -508,7 +524,7 @@ function Bar<T extends string>({ items, value, surface, lens, tint, blur, optics
           <span className="max-w-full truncate">{item.label}</span>
         </TabsTab>
       ))}
-      <canvas ref={canvas} aria-hidden style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0, opacity: 0 }} />
+      <canvas ref={canvas} width={0} height={0} aria-hidden style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0, opacity: 0 }} />
     </TabsList>
   )
 }

@@ -434,22 +434,29 @@ export function GlassSlideToConfirm({
       const lane = band.getBoundingClientRect()
       const wide = Math.ceil(at.width)
       const tall = Math.ceil(at.height)
+      if (!wide || !tall) return
       const pen = (scratch ??= document.createElement('canvas')).getContext('2d')
       const ink = (litPicture ??= document.createElement('canvas')).getContext('2d')
-      if (!pen || !ink || !wide || !tall) return
+      if (!pen || !ink) return
       const dpr = Math.min(2, window.devicePixelRatio || 1)
-      scratch.width = Math.ceil(wide * dpr)
-      scratch.height = Math.ceil(tall * dpr)
+      const sw = Math.ceil(wide * dpr)
+      const sh = Math.ceil(tall * dpr)
+      if (scratch.width !== sw || scratch.height !== sh) {
+        scratch.width = sw
+        scratch.height = sh
+      }
       const look = getComputedStyle(lit)
       // (Its size in whole px: the box it is read from moves with the band, and its width wavers in the fourth decimal as it does.)
       const key = `${wide}|${tall}|${dpr}|${lit.textContent}|${look.color}|${look.font}|${look.letterSpacing}|${look.textTransform}|${look.direction}|${document.documentElement.lang}`
       if (key !== litKey) {
         litKey = key
-        litPicture.width = scratch.width
-        litPicture.height = scratch.height
+        litPicture.width = sw
+        litPicture.height = sh
         ink.setTransform(dpr, 0, 0, dpr, 0, 0)
         drawDom(ink, lit, { origin: at })
       }
+      pen.setTransform(1, 0, 0, 1, 0, 0)
+      pen.globalCompositeOperation = 'copy'
       pen.drawImage(litPicture, 0, 0)
       pen.setTransform(dpr, 0, 0, dpr, 0, 0)
       const mid = lane.left + lane.width / 2 - at.left
@@ -1064,6 +1071,11 @@ export function GlassSlideToConfirm({
         startLens()
         view.dirty = true
         wake()
+      } else {
+        if (scratch) scratch.width = scratch.height = 0
+        if (litPicture) litPicture.width = litPicture.height = 0
+        litKey = ''
+        engine?.release?.(view)
       }
       syncShimmer()
     })
@@ -1096,7 +1108,10 @@ export function GlassSlideToConfirm({
       cancelAnimationFrame(raf)
       clearInterval(nudge)
       bands.forEach((one) => one.cancel())
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      canvas.width = 0
+      canvas.height = 0
+      if (scratch) scratch.width = scratch.height = 0
+      if (litPicture) litPicture.width = litPicture.height = 0
       io.disconnect()
       ro.disconnect()
       document.fonts?.removeEventListener('loadingdone', forgetLit)
@@ -1153,7 +1168,7 @@ export function GlassSlideToConfirm({
         // (`!`: the Slider writes a thumb's place on it, inline.)
         className="pointer-events-none inset-0! m-0! size-full [translate:none]!"
       />
-      <canvas ref={canvasRef} aria-hidden style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }} />
+      <canvas ref={canvasRef} width={0} height={0} aria-hidden style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }} />
       {/* The track. Once confirmed its left edge retreats into the thumb, carrying the status text. */}
       <span aria-hidden data-glass-slide="track" className="absolute inset-y-0 right-0 left-0">
         <span data-glass-slide="bed" className="absolute inset-x-0 -inset-y-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1]" style={{ clipPath: REST }} />

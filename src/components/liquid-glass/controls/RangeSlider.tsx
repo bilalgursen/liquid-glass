@@ -225,6 +225,8 @@ export function RangeSlider({
         >
           <canvas
             ref={canvasRef}
+            width={0}
+            height={0}
             aria-hidden="true"
             className="pointer-events-none absolute"
             style={{
