@@ -90,29 +90,40 @@ function placeOf(position: string, freeX: number, freeY: number): [number, numbe
 // ── Sources: loading, and keeping the canvas readable ────────────────────────
 
 const verdicts = new WeakMap<Drawable, { key: string; ok: boolean }>()
+let cleanProbe: CanvasRenderingContext2D | null | undefined
 
 /**
  * Is this source safe to draw? One image without CORS (or an SVG, in some browsers)
  * taints the whole canvas and WebGL can then no longer read it, so each source is
  * tried once on a 1×1 canvas first. `key` is whatever makes it a different picture.
+ * Mutable sources (canvases, videos) are not cached because a clean canvas can later
+ * draw a cross-origin image and become tainted.
  */
 function isClean(source: Drawable, key = '') {
-  const known = verdicts.get(source)
-  if (known && known.key === key) return known.ok
+  const cacheable = source instanceof HTMLImageElement && key.length > 0
+  if (cacheable) {
+    const known = verdicts.get(source)
+    if (known && known.key === key) return known.ok
+  }
   let ok = false
   try {
-    const probe = document.createElement('canvas')
-    probe.width = probe.height = 1
-    const ctx = probe.getContext('2d', { willReadFrequently: true })
-    if (ctx) {
-      ctx.drawImage(source, 0, 0, 1, 1)
-      ctx.getImageData(0, 0, 1, 1)
+    if (cleanProbe === undefined) {
+      const probe = document.createElement('canvas')
+      probe.width = probe.height = 1
+      cleanProbe = probe.getContext('2d', { willReadFrequently: true })
+    }
+    if (cleanProbe) {
+      cleanProbe.clearRect(0, 0, 1, 1)
+      cleanProbe.drawImage(source, 0, 0, 1, 1)
+      cleanProbe.getImageData(0, 0, 1, 1)
       ok = true
     }
   } catch {
-    // SecurityError: another origin without CORS. InvalidStateError: a broken image.
+    // SecurityError: another origin without CORS — discard tainted probe so later checks stay clean.
+    // InvalidStateError: a broken image.
+    cleanProbe = undefined
   }
-  verdicts.set(source, { key, ok })
+  if (cacheable) verdicts.set(source, { key, ok })
   return ok
 }
 
@@ -223,7 +234,7 @@ function drawSvg(ctx: CanvasRenderingContext2D, svg: SVGSVGElement, color: strin
     if (!svg.querySelector(':not(g, path, circle, ellipse, rect, line, polyline, polygon, title)')) still.add(image)
   }
   if (!isLoaded(entry.image, onStale)) return
-  if (isClean(entry.image)) ctx.drawImage(entry.image, box.x, box.y, box.w, box.h)
+  if (isClean(entry.image, entry.key)) ctx.drawImage(entry.image, box.x, box.y, box.w, box.h)
   else svgTaints = true
 }
 
@@ -449,7 +460,7 @@ function paintBackgrounds(ctx: CanvasRenderingContext2D, style: CSSStyleDeclarat
     let th = area.h
     if (image.kind === 'url') {
       source = imageCopy(image.src)
-      if (!isLoaded(source, onStale) || !isClean(source)) continue
+      if (!isLoaded(source, onStale) || !isClean(source, image.src)) continue
       tw = source.naturalWidth
       th = source.naturalHeight
     }
@@ -1147,14 +1158,24 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     if (element instanceof HTMLImageElement) {
       const src = element.currentSrc || element.src
       if (!src) return
-      // The element itself when the canvas stays readable, otherwise our own CORS copy.
-      const image = element.complete && element.naturalWidth && isClean(element, src) ? element : imageCopy(src)
+      // Never draw a cross-origin <img> without CORS directly — use our own CORS copy and verify clean.
+      const canUseElement =
+        (isSameOrigin(src) || element.crossOrigin === 'anonymous' || element.crossOrigin === 'use-credentials') &&
+        element.complete &&
+        element.naturalWidth > 0 &&
+        isClean(element, src)
+      const image = canUseElement ? element : imageCopy(src)
       if (isLoaded(image, onStale) && isClean(image, src)) drawFitted(ctx, image, image.naturalWidth, image.naturalHeight, box, rounded(), style)
       return
     }
     if (element instanceof HTMLVideoElement) {
-      // The current frame; `live` glass follows the playback.
-      if (element.readyState >= 2 && element.videoWidth && isClean(element, element.currentSrc)) drawFitted(ctx, element, element.videoWidth, element.videoHeight, box, rounded(), style)
+      // The current frame; `live` glass follows the playback. Only draw same-origin or CORS-clean frames.
+      const src = element.currentSrc || element.src
+      if (!src) return
+      const corsSafe = isSameOrigin(src) || element.crossOrigin === 'anonymous' || element.crossOrigin === 'use-credentials'
+      if (corsSafe && element.readyState >= 2 && element.videoWidth && isClean(element, src)) {
+        drawFitted(ctx, element, element.videoWidth, element.videoHeight, box, rounded(), style)
+      }
       return
     }
     // (Nothing inside it: nothing to cut, and nothing to go on to.)
