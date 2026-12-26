@@ -2415,6 +2415,7 @@ function createEngine(): GlassEngine | null {
     const canvas = document.createElement('canvas')
     return { canvas, ctx: canvas.getContext('2d') }
   }
+  type Layer = ReturnType<typeof layer>
   const filters = (mipmapped: boolean) => {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
@@ -2435,6 +2436,10 @@ function createEngine(): GlassEngine | null {
   type Part = { x: number; y: number; w: number; h: number }
   /** The part to upload, copied out of its canvas pixel for pixel (see `upload`). Glass with a face reads further than clear glass, and has its own: from the same one, which only grows, clear glass would upload as much. */
   const strips = { clear: layer(), face: layer() }
+  const resetStrip = (strip: Layer) => {
+    if (strip === strips.clear) strips.clear = layer()
+    else if (strip === strips.face) strips.face = layer()
+  }
   /** Binds a picture on the texture unit that is active, with storage for this size: true when that storage is new (and empty). */
   const room = (to: Picture, w: number, h: number, mipmapped: boolean) => {
     if (to.tex && to.w === w && to.h === h) {
@@ -2465,28 +2470,41 @@ function createEngine(): GlassEngine | null {
     const w = from.width
     const h = from.height
     if (room(to, w, h, mipmapped)) part = null
-    if (part && strip.ctx) {
-      // The canvas it is copied into only grows (a canvas given a new size is made anew): a part
-      // smaller than it is widened to its size, more of the picture and never less.
-      const sw = Math.min(w, Math.max(strip.canvas.width, part.w))
-      const sh = Math.min(h, Math.max(strip.canvas.height, part.h))
-      if (strip.canvas.width !== sw || strip.canvas.height !== sh) {
-        strip.canvas.width = sw
-        strip.canvas.height = sh
+    try {
+      if (part && strip.ctx) {
+        // The canvas it is copied into only grows (a canvas given a new size is made anew): a part
+        // smaller than it is widened to its size, more of the picture and never less.
+        const sw = Math.min(w, Math.max(strip.canvas.width, part.w))
+        const sh = Math.min(h, Math.max(strip.canvas.height, part.h))
+        if (strip.canvas.width !== sw || strip.canvas.height !== sh) {
+          strip.canvas.width = sw
+          strip.canvas.height = sh
+        }
+        part = { x: Math.min(part.x, w - sw), y: Math.min(part.y, h - sh), w: sw, h: sh }
+        const c = strip.ctx
+        c.globalCompositeOperation = 'copy'
+        c.imageSmoothingEnabled = false
+        c.drawImage(from, part.x, part.y, part.w, part.h, 0, 0, part.w, part.h)
+        // Flipped, the part's bottom row lands as many rows up as there are beneath it.
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, part.x, h - part.y - part.h, gl.RGBA, gl.UNSIGNED_BYTE, strip.canvas)
+      } else {
+        part = null
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, from)
       }
-      part = { x: Math.min(part.x, w - sw), y: Math.min(part.y, h - sh), w: sw, h: sh }
-      const c = strip.ctx
-      c.globalCompositeOperation = 'copy'
-      c.imageSmoothingEnabled = false
-      c.drawImage(from, part.x, part.y, part.w, part.h, 0, 0, part.w, part.h)
-      // Flipped, the part's bottom row lands as many rows up as there are beneath it.
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, part.x, h - part.y - part.h, gl.RGBA, gl.UNSIGNED_BYTE, strip.canvas)
-    } else {
-      part = null
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, from)
+      if (levels) gl.generateMipmap(gl.TEXTURE_2D)
+      return part ?? null
+    } catch {
+      // SecurityError if a tainted canvas slipped in: replace shared scratch canvases and keep rendering.
+      resetStrip(strip)
+      if (from === around.canvas) resetAround()
+      for (const [k, l] of layersOf) {
+        if (l.back.canvas === from || l.front?.canvas === from) {
+          layersOf.delete(k)
+          break
+        }
+      }
+      return null
     }
-    if (levels) gl.generateMipmap(gl.TEXTURE_2D)
-    return part ?? null
   }
   const back = layer()
   const front = layer()
@@ -2494,7 +2512,6 @@ function createEngine(): GlassEngine | null {
   // The pair is kept per size, for the sizes last drawn: one pair sized to every view in turn was
   // given a new backing store for each of them, on every frame. The front canvas is made when a
   // painter first asks for one.
-  type Layer = ReturnType<typeof layer>
   /** `of`: the size of the glass's canvas they were made for. */
   type Layers = { back: Layer; front: Layer | null; used: number; of: string }
   const LAYER_SIZES = 12
@@ -2558,7 +2575,10 @@ function createEngine(): GlassEngine | null {
   const painted = new Map<GlassView, Painted>()
   // A third, small one for what surrounds a lens (its reflection), and each view's own texture of it:
   // where the picture was taken (the canvas's box then, CSS px) and how far past it it reaches.
-  const around = layer()
+  let around = layer()
+  const resetAround = () => {
+    around = layer()
+  }
   if (!around.ctx) return null
   /**
    * `busy`: a picture is due (or was taken) while something on the page moved or was lit: it is taken once all is still.
@@ -2604,8 +2624,12 @@ function createEngine(): GlassEngine | null {
    */
   const GLANCE = 0.25
   const GLANCE_APART = 2
-  const glance = document.createElement('canvas')
-  const glanceCtx = glance.getContext('2d', { willReadFrequently: true })
+  let glance = document.createElement('canvas')
+  let glanceCtx = glance.getContext('2d', { willReadFrequently: true })
+  const resetGlance = () => {
+    glance = document.createElement('canvas')
+    glanceCtx = glance.getContext('2d', { willReadFrequently: true })
+  }
   const glanceOf = (from: HTMLCanvasElement) => {
     if (!glanceCtx) return null
     const w = Math.max(1, Math.round(from.width * GLANCE))
@@ -2614,11 +2638,18 @@ function createEngine(): GlassEngine | null {
       glance.width = Math.max(glance.width, w)
       glance.height = Math.max(glance.height, h)
     }
-    glanceCtx.globalCompositeOperation = 'copy'
-    glanceCtx.imageSmoothingQuality = 'high'
-    // ('copy' clears the whole canvas first: what is read is this picture alone.)
-    glanceCtx.drawImage(from, 0, 0, from.width, from.height, 0, 0, w, h)
-    return glanceCtx.getImageData(0, 0, w, h).data
+    try {
+      glanceCtx.globalCompositeOperation = 'copy'
+      glanceCtx.imageSmoothingQuality = 'high'
+      // ('copy' clears the whole canvas first: what is read is this picture alone.)
+      glanceCtx.drawImage(from, 0, 0, from.width, from.height, 0, 0, w, h)
+      return glanceCtx.getImageData(0, 0, w, h).data
+    } catch {
+      // SecurityError: canvas was tainted by cross-origin content — reset shared canvases so the engine recovers cleanly.
+      resetGlance()
+      if (from === around.canvas) resetAround()
+      return null
+    }
   }
   const unlike = (a: Uint8ClampedArray, b: Uint8ClampedArray) => {
     if (a.length !== b.length) return true
@@ -4716,7 +4747,13 @@ function createEngine(): GlassEngine | null {
         // Only the light moved: the layers are as they were, so they are not painted again.
         const lightOnly = !(moving || glowing || refresh || again)
         if (melts) due.push({ v, refresh, repaint: moving || refresh || again, kept, lightOnly })
-        else draw(v, refresh, moving || refresh || again, undefined, kept, lightOnly)
+        else {
+          try {
+            draw(v, refresh, moving || refresh || again, undefined, kept, lightOnly)
+          } catch {
+            // Isolate per-view render errors so one view cannot starve other glass controls/popups.
+          }
+        }
         // (No program could be made: the engine has given up, and every host has its plain look back.)
         if (dead) return
       }
@@ -4727,8 +4764,18 @@ function createEngine(): GlassEngine | null {
       const { changed, regrouped } = cohere(lensOf)
       // A button whose neighbours moved is drawn again too; one that melts into other glass now (or
       // no longer) paints what lies behind it again, leaving that glass out (or taking it back in).
-      for (const d of due) draw(d.v, d.refresh, d.repaint || regrouped.has(d.v), lensOf.get(d.v), d.kept, d.lightOnly && !changed.has(d.v) && !regrouped.has(d.v))
-      for (const v of changed) if (v.visible && !early.has(v) && !due.some((d) => d.v === v)) draw(v, false, regrouped.has(v), lensOf.get(v))
+      for (const d of due) {
+        try {
+          draw(d.v, d.refresh, d.repaint || regrouped.has(d.v), lensOf.get(d.v), d.kept, d.lightOnly && !changed.has(d.v) && !regrouped.has(d.v))
+        } catch {}
+      }
+      for (const v of changed) {
+        if (v.visible && !early.has(v) && !due.some((d) => d.v === v)) {
+          try {
+            draw(v, false, regrouped.has(v), lensOf.get(v))
+          } catch {}
+        }
+      }
     }
     endSheet(running)
     // A view may have woken the engine during this frame (a popup that has just gone back in

@@ -3691,6 +3691,20 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '4.0.6',
+    date: '2026-12-26',
+    title: t('Cross-origin media no longer stalls the glass engine.', 'Farklı kaynaklı medya artık cam motorunu kilitlemiyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        text: t(
+          'A cross-origin image, video, or mutable canvas behind glass can no longer taint shared scratch canvases and crash the shared animation loop. `dom-snapshot` no longer caches clean verdicts on mutable `<canvas>` elements, verifies CORS before drawing `<img>` and `<video>` elements directly, and `engine` / `glass-adapt` recover by resetting tainted scratch canvases and isolating per-view draw errors.',
+          'Camın arkasındaki farklı kaynaklı bir görsel, video veya sonradan değişen tuval artık ortak ara tuvalleri bozup animasyon döngüsünü durduramıyor. `dom-snapshot` değişebilir `<canvas>` öğeleri için temizlik sonucunu önbelleklemiyor, `<img>` ve `<video>` öğelerini doğrudan çizmeden önce CORS kontrolü yapıyor; `engine` ve `glass-adapt` ise bozulan ara tuvalleri sıfırlayıp her görünümün çizim hatasını yalıtarak kurtarıyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '4.0.5',
     date: '2026-12-25',
     title: t('What opens has the colour of its button.', 'Açılan yüzey, butonunun renginde.'),
