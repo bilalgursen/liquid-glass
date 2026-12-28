@@ -62,6 +62,69 @@ export type GlassSelectProps = {
   /** Which glass the control is made of: `hybrid`, the kit's own `liquid` or the milky `frosted` (see glass-surface.tsx). Default: the nearest GlassSurfaceProvider's, else `hybrid`. */
   surface?: GlassSurface
   className?: string
+  /** Control height (`sm` 36 px, `md` 48 px, `lg` 56 px): trigger, rows, group labels and the search field scale together. Default `md`. */
+  size?: GlassSelectSize
+}
+
+export type GlassSelectSize = 'sm' | 'md' | 'lg'
+
+/** Per-size classes: literal strings so Tailwind sees them. `md` is the kit's original 48 px look. */
+const SIZES: Record<GlassSelectSize, {
+  trigger: string
+  chevron: string
+  content: string
+  list: string
+  item: string
+  indicator: string
+  groupLabel: string
+  searchRow: string
+  searchIcon: string
+  searchInput: string
+  searchDivider: string
+  empty: string
+}> = {
+  sm: {
+    trigger: 'h-9 pr-3 pl-4 text-[16px] sm:text-[13px]',
+    chevron: 'size-3.5',
+    content: 'rounded-2xl p-1 text-[13px]',
+    list: 'max-h-60 rounded-xl',
+    item: 'h-8 rounded-xl px-3 text-[13px]',
+    indicator: 'size-3.5',
+    groupLabel: 'px-3 pt-1.5 pb-0.5 text-[11px]',
+    searchRow: 'h-9 gap-2 px-3',
+    searchIcon: 'size-3.5',
+    searchInput: 'text-[16px] sm:text-[13px]',
+    searchDivider: 'mx-3 mb-1',
+    empty: 'text-xs not-empty:px-3 not-empty:py-4',
+  },
+  md: {
+    trigger: 'h-12 pr-4 pl-5 text-[16px] sm:text-[15px]',
+    chevron: 'size-4',
+    content: 'rounded-3xl p-1.5 text-[15px]',
+    list: 'max-h-72 rounded-[18px]',
+    item: 'h-10 rounded-2xl px-3.5 text-[15px]',
+    indicator: 'size-4',
+    groupLabel: 'px-3.5 pt-2 pb-1 text-xs',
+    searchRow: 'h-10 gap-2.5 px-3.5',
+    searchIcon: 'size-4',
+    searchInput: 'text-[16px] sm:text-[15px]',
+    searchDivider: 'mx-3.5 mb-1.5',
+    empty: 'text-sm not-empty:px-4 not-empty:py-6',
+  },
+  lg: {
+    trigger: 'h-14 pr-5 pl-6 text-[16px]',
+    chevron: 'size-5',
+    content: 'rounded-3xl p-2 text-[16px]',
+    list: 'max-h-80 rounded-2xl',
+    item: 'h-11 rounded-2xl px-4 text-[16px]',
+    indicator: 'size-4',
+    groupLabel: 'px-4 pt-2.5 pb-1 text-[13px]',
+    searchRow: 'h-11 gap-2.5 px-4',
+    searchIcon: 'size-5',
+    searchInput: 'text-[16px]',
+    searchDivider: 'mx-4 mb-2',
+    empty: 'text-[15px] not-empty:px-5 not-empty:py-7',
+  },
 }
 
 /** Where `query` is in `text`, as UI SDK's own filter finds it: case and accents by the rules of the browser's language. */
@@ -73,7 +136,8 @@ const matched = (text: string, query: string) => {
   return ranges.length ? matchSegments(text, ranges).map((s, i) => (s.match ? s.text : <span key={i} className="opacity-60">{s.text}</span>)) : text
 }
 
-export function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, search, empty = 'No results', disabled, name, tempo, surface, className = '' }: GlassSelectProps) {
+export function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, search, empty = 'No results', disabled, name, tempo, surface, className = '', size = 'md' }: GlassSelectProps) {
+  const M = SIZES[size]
   const popup = useGlassPopup({ matchWidth: true, tempo, surface })
   const controlled = value !== undefined ? { value } : {}
   const initial = defaultValue !== undefined ? { defaultValue } : {}
@@ -95,12 +159,12 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
       label={typeof o.label === 'string' ? o.label : undefined}
       disabled={o.disabled}
       style={{ '--glass-i': i } as CSSProperties}
-      className={`relative flex h-10 cursor-pointer items-center rounded-2xl px-3.5 font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[selected]:font-semibold dark:data-[highlighted]:bg-white/12${search ? ' justify-between gap-3' : ''}`}
+      className={`relative flex cursor-pointer items-center font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[selected]:font-semibold dark:data-[highlighted]:bg-white/12 ${M.item}${search ? ' justify-between gap-3' : ''}`}
     >
       {search && typeof o.label === 'string' ? <span className="min-w-0 truncate">{matched(o.label, query)}</span> : o.label}
       {search && (
         <SelectItemIndicator className="shrink-0">
-          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="size-4">
+          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className={M.indicator}>
             <path d="m5 12.5 4.5 4.5L19 7.5" />
           </svg>
         </SelectItemIndicator>
@@ -115,11 +179,11 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
     else runs.push({ group: o.group, from: search ? i + 1 : i, options: [o] })
   })
   const list = (
-    <SelectList className={`max-h-72 overflow-y-auto rounded-[18px] outline-none${search ? ' overscroll-contain' : ''}`}>
+    <SelectList className={`overflow-y-auto outline-none ${M.list}${search ? ' overscroll-contain' : ''}`}>
       {runs.map(({ group, from, options }) =>
         group ? (
           <SelectGroup key={`${group} ${options[0].value}`}>
-            <SelectGroupLabel data-glass-item="" style={{ '--glass-i': from, '--glass-base': 0.55 } as CSSProperties} className="px-3.5 pt-2 pb-1 text-xs font-medium opacity-55 select-none">
+            <SelectGroupLabel data-glass-item="" style={{ '--glass-i': from, '--glass-base': 0.55 } as CSSProperties} className={`font-medium opacity-55 select-none ${M.groupLabel}`}>
               {group}
             </SelectGroupLabel>
             {options.map((o, i) => item(o, from + i))}
@@ -145,11 +209,11 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
         <SelectLabel className="text-sm font-medium text-neutral-900 dark:text-white">{label}</SelectLabel>
         <SelectTrigger
           data-glass-host=""
-          className="flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pr-4 pl-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+          className={`flex w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${M.trigger}`}
         >
           <GlassPopupAnchor popup={popup} />
           <SelectValue />
-          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0 opacity-60">
+          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 opacity-60 ${M.chevron}`}>
             <path d="m6 9 6 6 6-6" />
           </svg>
         </SelectTrigger>
@@ -158,15 +222,15 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
         data-glass-popup=""
         data-glass-skip=""
         sideOffset={12}
-        className="rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+        className={`text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${M.content}`}
       >
         <GlassPopupSurface popup={popup} />
         {search ? (
           // One content for the glass to carry: the field and the list arrive and leave together.
           <div data-glass-list="">
             <div data-glass-item="" style={{ '--glass-i': 0 } as CSSProperties}>
-              <div className="flex h-10 items-center gap-2.5 px-3.5">
-                <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-4 shrink-0 opacity-60">
+              <div className={`flex items-center ${M.searchRow}`}>
+                <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={`shrink-0 opacity-60 ${M.searchIcon}`}>
                   <circle cx="11" cy="11" r="7" />
                   <path d="m20 20-4-4" />
                 </svg>
@@ -176,14 +240,14 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  className="h-full min-w-0 flex-1 bg-transparent font-medium text-[16px] outline-none placeholder:font-normal placeholder:text-current/60 sm:text-[15px]"
+                  className={`h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/60 ${M.searchInput}`}
                 />
               </div>
-              <div aria-hidden className="mx-3.5 mb-1.5 h-px bg-current/10" />
+              <div aria-hidden className={`h-px bg-current/10 ${M.searchDivider}`} />
             </div>
             {list}
             {/* On the page at all times, empty while something matches, so that its message is announced: it takes room only with one. */}
-            <SelectEmpty className="text-center text-sm opacity-60 not-empty:px-4 not-empty:py-6">{empty}</SelectEmpty>
+            <SelectEmpty className={`text-center opacity-60 ${M.empty}`}>{empty}</SelectEmpty>
           </div>
         ) : (
           list

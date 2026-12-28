@@ -423,8 +423,12 @@ export function Hero() {
             '40 px\'lik satır: `GlassButton`, `GlassActionButton`, `GlassButtonGroup` ve `GlassTabs` `md` boyda (varsayılanları), `GlassSlideToConfirm` `sm` boyda.',
           ),
           t(
-            'A 48 px row: the same four at `lg`, `GlassSlideToConfirm` at `md`, and `GlassSelect` and `GlassSearch`, which are 48 px and take no `size`. A row that holds a select or a search is a 48 px row.',
-            '48 px\'lik satır: aynı dördü `lg` boyda, `GlassSlideToConfirm` `md` boyda, bir de 48 px olan ve `size` almayan `GlassSelect` ile `GlassSearch`. İçinde select ya da arama olan satır 48 px\'lik satırdır.',
+            'A 48 px row: the same four at `lg`, `GlassSlideToConfirm` at `md`, and `GlassSelect` and `GlassSearch` at `md` (their default). A row that holds a select or a search is a 48 px row.',
+            '48 px\'lik satır: aynı dördü `lg` boyda, `GlassSlideToConfirm` `md` boyda, bir de `GlassSelect` ile `GlassSearch` `md` boyda (varsayılanları). İçinde select ya da arama olan satır 48 px\'lik satırdır.',
+          ),
+          t(
+            '`GlassSelect` and `GlassSearch` also take `sm` (36 px) and `lg` (56 px): the trigger, list and search field, or the field, droplets, chips and result rows, scale together.',
+            '`GlassSelect` ve `GlassSearch` ayrıca `sm` (36 px) ve `lg` (56 px) alır: buton, liste ve arama alanı ya da alan, damlalar, çipler ve sonuç satırları birlikte ölçeklenir.',
           ),
           t(
             'A compact 32 px row: `GlassButton`, `GlassActionButton` and `GlassButtonGroup` at `sm`. `GlassTabs` at `sm` is 36 px.',
@@ -1796,6 +1800,7 @@ const [speed, setSpeed] = useState<string | null>(null)
         ),
       },
       { type: 'demo', id: 'glass-select-search', title: t('Search and groups', 'Arama ve gruplar') },
+      { type: 'demo', id: 'glass-select-sizes', title: t('Three sizes', 'Üç boyut') },
       h('Your own popup', 'Kendi açılır yüzeyin'),
       {
         type: 'p',
@@ -1839,6 +1844,7 @@ const popup = useGlassPopup()
         rows: [
           { name: 'tempo', type: "'default' | 'quick'", default: "'default'", description: t('On `GlassSelect`: `quick`: it opens in 250 ms and closes in 200 (Emil Kowalski\'s timings), the same motion played faster. Left out: the page\'s tempo (`setGlassTempo`), else `default`, the speed it was made with.', '`GlassSelect` üzerinde: `quick`: 250 ms\'de açılır, 200 ms\'de kapanır (Emil Kowalski\'nin süreleri); aynı hareket, daha hızlı oynar. Verilmezse sayfanın hızı (`setGlassTempo`), o da yoksa `default`, yapıldığı hız.') },
           { name: 'surface', type: "'hybrid' | 'liquid' | 'frosted'", default: "'hybrid'", description: t('On `GlassSelect`: which glass: `hybrid`, frosted with a bright rim, the clear `liquid` or the milky `frosted` for the control; what opens is always frosted. Without it, the nearest `GlassSurfaceProvider` decides, else `hybrid`.', '`GlassSelect` üzerinde: hangi cam: parlak kenarlı buzlu `hybrid`, berrak `liquid` ya da sütlü `frosted` (denetimin camı; açılan yüzey hep buzlu). Verilmezse en yakın `GlassSurfaceProvider`, o da yoksa `hybrid`.') },
+          { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: t('Control height (`sm` 36 px, `md` 48 px, `lg` 56 px). The trigger, list, options, group labels and search field scale together.', 'Denetim yüksekliği (`sm` 36 px, `md` 48 px, `lg` 56 px). Buton, liste, seçenekler, grup başlıkları ve arama alanı birlikte ölçeklenir.') },
           { name: 'label', type: 'ReactNode', description: t('The field\'s label, tied to the button.', 'Alanın butona bağlı etiketi.') },
           { name: 'options', type: '{ value: string; label: ReactNode; disabled?: boolean; group?: string }[]', description: t('The choices, in order. Those with the same `group`, next to each other, stand under its name.', 'Seçenekler, sırasıyla. Aynı `group` değerini taşıyan, yan yana duranlar onun adının altında toplanır.') },
           { name: 'search', type: 'string', description: t('Puts a search field over the list; the text is its placeholder and its name.', 'Listenin üstüne bir arama alanı koyar; metin alanın yer tutucusu ve adıdır.') },
@@ -2549,12 +2555,14 @@ const popup = useGlassPopup({ opening: 'morph' })
   },
 ]`,
       },
+      { type: 'demo', id: 'glass-search-sizes', title: t('Three sizes', 'Üç boyut') },
             { type: 'note', text: t('Speed: the preview above has a Default / Quick switch. Quick plays Emil Kowalski\'s timings; the default is the speed the glass was made with. Set it on one component with `tempo`, or for the whole page once with `setGlassTempo(\'quick\')`; the prop wins over the page. Nothing extra to install.', 'Hız: yukarıdaki önizlemede Varsayılan / Hızlı seçimi var. Hızlı, Emil Kowalski\'nin sürelerini oynar; varsayılan, camın yapıldığı hızdır. Tek bir bileşende `tempo` ile ya da bütün sayfa için bir kez `setGlassTempo(\'quick\')` ile ayarla; prop sayfadakini geçer. Ek bir kurulum gerekmez.') },
       h('API reference', 'API referansı'),
       {
         type: 'props',
         rows: [
           { name: 'tempo', type: "'default' | 'quick'", default: "'default'", description: t('On `GlassSearch`: `quick`: it opens in 250 ms and closes in 200 (Emil Kowalski\'s timings), the same motion played faster. Left out: the page\'s tempo (`setGlassTempo`), else `default`, the speed it was made with.', '`GlassSearch` üzerinde: `quick`: 250 ms\'de açılır, 200 ms\'de kapanır (Emil Kowalski\'nin süreleri); aynı hareket, daha hızlı oynar. Verilmezse sayfanın hızı (`setGlassTempo`), o da yoksa `default`, yapıldığı hız.') },
+          { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: t('Field height (`sm` 36 px, `md` 48 px, `lg` 56 px). The field, droplets, chips and result rows scale together.', 'Alan yüksekliği (`sm` 36 px, `md` 48 px, `lg` 56 px). Alan, damlalar, çipler ve sonuç satırları birlikte ölçeklenir.') },
           { name: 'layers', type: 'GlassSearchLayer[]', description: t('What the field looks in, in order: `{ value, label, icon, items?, search? }`.', 'Alanın içinde aradığı katmanlar, sırasıyla: `{ value, label, icon, items?, search? }`.') },
           { name: 'layers[].items', type: '{ value: string; label: string; description?: string; icon?: ReactNode; keywords?: string[]; disabled?: boolean }[]', description: t('Results known up front. Typing ranks them.', 'Baştan bilinen sonuçlar. Yazdıkça sıralanır.') },
           { name: 'layers[].search', type: '(query: string, signal: AbortSignal) => Promise<GlassSearchItem[]>', description: t('Results that take a while. Aborted when the text changes; what it resolves with is ranked, not filtered again.', 'Zaman alan sonuçlar. Yazı değişince iptal edilir; döndürdükleri yeniden süzülmez, yalnızca sıralanır.') },
@@ -2572,7 +2580,7 @@ const popup = useGlassPopup({ opening: 'morph' })
           { name: 'surface', type: "'hybrid' | 'liquid' | 'frosted'", default: "'hybrid'", description: t('Which glass: `hybrid`, frosted with a bright rim, the clear `liquid` or the milky `frosted`; clear glass only. Without it, the nearest `GlassSurfaceProvider` decides, else `hybrid`, or `liquid` where you give `tint`, `blur` or `optics`.', 'Hangi cam: parlak kenarlı buzlu `hybrid`, berrak `liquid` ya da sütlü `frosted`; yalnız clear cam. Verilmezse en yakın `GlassSurfaceProvider`, o da yoksa `hybrid`; `tint`, `blur` ya da `optics` verirsen `liquid`.') },
           { name: 'tint', type: 'number', default: '0.74', description: t('Clear glass: how much tint covers the backdrop (0–1).', 'Berrak cam: arka planı ne kadar ton örter (0–1).') },
           { name: 'blur', type: 'number', default: '3.5', description: t('Clear glass: how much the backdrop is frosted, in px.', 'Berrak cam: arka planın ne kadar buzlandığı, px.') },
-          { name: 'className', type: 'string', description: t('Sizes the field; it is 20rem wide by default and always 48px tall at rest.', 'Alanı boyutlandırır; varsayılan genişlik 20rem, durduğu hâlde yükseklik hep 48px.') },
+          { name: 'className', type: 'string', description: t('Sizes the field; it is 20rem wide by default. Its height is set by `size` (48 px at `md`).', 'Alanı boyutlandırır; varsayılan genişlik 20rem. Yüksekliği `size` ile belirlenir (`md` boyda 48 px).') },
         ],
       },
       h('Accessibility', 'Erişilebilirlik'),
@@ -3690,6 +3698,22 @@ export type Release = {
 export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed']
 
 const EVERY_RELEASE: Release[] = [
+  {
+    version: '4.0.8',
+    date: '2026-12-28',
+    title: t('Select and Search come in three sizes.', 'Select ve Search üç boyutta geliyor.'),
+    changes: [
+      {
+        kind: 'improved',
+        page: 'select',
+        also: ['search'],
+        text: t(
+          '`GlassSelect` and `GlassSearch` take `size`: `sm` (36 px), `md` (48 px, the default) or `lg` (56 px). In Select the trigger, list, group labels and search field scale together; in Search the field, droplets, chips and result rows do.',
+          '`GlassSelect` ve `GlassSearch` artık `size` alıyor: `sm` (36 px), `md` (48 px, varsayılan) ya da `lg` (56 px). Select\'te buton, liste, grup başlıkları ve arama alanı; Search\'te alan, damlalar, çipler ve sonuç satırları birlikte ölçeklenir.',
+        ),
+      },
+    ],
+  },
   {
     version: '4.0.7',
     date: '2026-12-27',

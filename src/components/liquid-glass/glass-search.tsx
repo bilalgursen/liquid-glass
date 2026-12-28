@@ -106,11 +106,116 @@ export type GlassSearchProps = {
   tempo?: GlassTempo
   /** Sizes the field: its width is yours (`w-96`, `w-full max-w-xl`). */
   className?: string
+  /** Field height (`sm` 36 px, `md` 48 px, `lg` 56 px): field, droplets, chips and rows scale together. Default `md`. */
+  size?: GlassSearchSize
 }
 
+export type GlassSearchSize = 'sm' | 'md' | 'lg'
+
 // The field is 48 px tall and so are its droplets. The engine draws four droplets at most.
-const HEIGHT = 48
 const DROPLETS = 4
+
+/**
+ * Per-size measures: heights/numbers feed the geometry (droplets, springs, canvas room), the
+ * class strings are literal so Tailwind sees them. `md` is the kit's original 48 px look.
+ */
+const SIZES: Record<GlassSearchSize, {
+  height: number
+  gap: number
+  bodyMin: number
+  radius: string
+  root: string
+  host: string
+  clip: string
+  row: string
+  lens: string
+  chip: string
+  rowClass: string
+  rowIcon: string
+  rowLabel: string
+  rowDesc: string
+  resultIcon: string
+  droplet: string
+  line: string
+  chipRow: string
+  list: string
+  empty: string
+  padClosed: number
+  padApart: number
+}> = {
+  sm: {
+    height: 36,
+    gap: 6,
+    bodyMin: 96,
+    radius: 'rounded-[18px]',
+    root: 'h-9',
+    host: 'h-9 rounded-[18px] text-[16px] sm:text-[13px]',
+    clip: 'h-9',
+    row: 'h-9 gap-2 pl-3',
+    lens: 'size-4',
+    chip: 'h-6 gap-1 rounded-full pr-2 pl-1.5 text-[11px] [&_svg]:size-3',
+    rowClass: 'min-h-9 gap-2 rounded-xl px-2 py-1',
+    rowIcon: 'size-6 [&_svg]:size-4',
+    rowLabel: 'text-[13px] leading-4',
+    rowDesc: 'text-[11px] leading-4',
+    resultIcon: 'size-5 [&_svg]:size-4',
+    droplet: 'size-9 [&_svg]:size-4',
+    line: 'mx-3',
+    chipRow: 'gap-1 px-2 pt-2',
+    list: 'p-1',
+    empty: 'px-3 py-5 text-[13px]',
+    padClosed: 10,
+    padApart: 6,
+  },
+  md: {
+    height: 48,
+    gap: 8,
+    bodyMin: 120,
+    radius: 'rounded-[24px]',
+    root: 'h-12',
+    host: 'h-12 rounded-[24px] text-[16px]',
+    clip: 'h-12',
+    row: 'h-12 gap-2.5 pl-4',
+    lens: 'size-[18px]',
+    chip: 'h-7 gap-1.5 rounded-full pr-2.5 pl-2 text-[13px] [&_svg]:size-3.5',
+    rowClass: 'min-h-11 gap-3 rounded-2xl px-2.5 py-1.5',
+    rowIcon: 'size-7 [&_svg]:size-5',
+    rowLabel: 'text-[15px] leading-5',
+    rowDesc: 'text-xs leading-4',
+    resultIcon: 'size-6 [&_svg]:size-5',
+    droplet: 'size-12 [&_svg]:size-5',
+    line: 'mx-4',
+    chipRow: 'gap-1.5 px-3 pt-2.5',
+    list: 'p-1.5',
+    empty: 'px-4 py-6 text-sm',
+    padClosed: 14,
+    padApart: 8,
+  },
+  lg: {
+    height: 56,
+    gap: 10,
+    bodyMin: 150,
+    radius: 'rounded-[28px]',
+    root: 'h-14',
+    host: 'h-14 rounded-[28px] text-[16px] sm:text-[17px]',
+    clip: 'h-14',
+    row: 'h-14 gap-3 pl-5',
+    lens: 'size-5',
+    chip: 'h-8 gap-1.5 rounded-full pr-3 pl-2.5 text-[14px] [&_svg]:size-4',
+    rowClass: 'min-h-12 gap-3 rounded-2xl px-3 py-2',
+    rowIcon: 'size-8 [&_svg]:size-5',
+    rowLabel: 'text-base leading-5',
+    rowDesc: 'text-[13px] leading-4',
+    resultIcon: 'size-7 [&_svg]:size-5',
+    droplet: 'size-14 [&_svg]:size-6',
+    line: 'mx-5',
+    chipRow: 'gap-2 px-4 pt-3',
+    list: 'p-2',
+    empty: 'px-5 py-7 text-[15px]',
+    padClosed: 16,
+    padApart: 10,
+  },
+}
 
 /**
  * The field's own timing and measures, read on every render (the droplets' motion itself is the
@@ -208,8 +313,8 @@ const fallback: Record<GlassMaterial, string> = {
 }
 
 const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
-const Lens = () => (
-  <svg {...svg} className="size-[18px] shrink-0 opacity-60">
+const Lens = ({ className = '' }: { className?: string }) => (
+  <svg {...svg} className={`shrink-0 opacity-60 ${className}`}>
     <circle cx="11" cy="11" r="7" />
     <path d="m20 20-3.5-3.5" />
   </svg>
@@ -255,8 +360,11 @@ export function GlassSearch({
   optics,
   tempo,
   className = '',
+  size = 'md',
 }: GlassSearchProps) {
-  const { gap: GAP, bodyMin: BODY_MIN, meltMs: MELT_MS } = SEARCH
+  const M = SIZES[size]
+  const { height: HEIGHT, gap: GAP, bodyMin: BODY_MIN } = M
+  const { meltMs: MELT_MS } = SEARCH
   const quick = useGlassTempo(tempo) === 'quick'
   const time = quick ? SEARCH_QUICK : SEARCH
   // Yours over the field's own.
@@ -508,18 +616,18 @@ export function GlassSearch({
 
   const line = (row: Row, rootList: boolean) => (
     <>
-      <span aria-hidden className="grid size-7 shrink-0 place-items-center [&_svg]:size-5">
+      <span aria-hidden className={`grid shrink-0 place-items-center ${M.rowIcon}`}>
         {row.item.icon ?? row.layer.icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] leading-5 font-medium">{row.item.label}</span>
-        {row.item.description && <span className="block truncate text-xs leading-4 opacity-60">{row.item.description}</span>}
+        <span className={`block truncate font-medium ${M.rowLabel}`}>{row.item.label}</span>
+        {row.item.description && <span className={`block truncate opacity-60 ${M.rowDesc}`}>{row.item.description}</span>}
       </span>
       {rootList && <span className="shrink-0 pr-1 text-xs opacity-50">{row.layer.label}</span>}
     </>
   )
   const rowClass =
-    'flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-1.5 outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-current/10 data-[pending]:opacity-60'
+    `flex cursor-pointer items-center outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-current/10 data-[pending]:opacity-60 ${M.rowClass}`
 
   return (
     <Command
@@ -548,8 +656,13 @@ export function GlassSearch({
       onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       data-glass-arrive={arrive ? '' : undefined}
-      style={arrive ? ({ '--glass-search-from': SEARCH.arriveScale, '--glass-search-ms': `${SEARCH.arriveMs}ms` } as CSSProperties) : undefined}
-      className={`relative h-12 w-80 max-w-full ${open || leaving ? 'z-20' : ''} ${className}`}
+      style={
+        {
+          height: HEIGHT,
+          ...(arrive ? { '--glass-search-from': SEARCH.arriveScale, '--glass-search-ms': `${SEARCH.arriveMs}ms` } : {}),
+        } as CSSProperties
+      }
+      className={`relative w-80 max-w-full ${open || leaving ? 'z-20' : ''} ${className}`}
     >
       {arrive && (
         <style href="liquid-glass-search" precedence="default">
@@ -561,20 +674,20 @@ export function GlassSearch({
         data-glass-host=""
         data-state={open ? 'open' : 'closed'}
         onPointerDown={onPointerDown}
-        className={`group/glass absolute inset-x-0 top-0 h-12 cursor-text rounded-[24px] text-[16px] ${fallback[material]}`}
+        className={`group/glass absolute inset-x-0 top-0 cursor-text ${M.host} ${fallback[material]}`}
       >
         {/* The glass layer must be the host's first child. It is shaded for the field's height, however far it has opened. */}
         <GlassLayer material={material} surface={made} tint={tint} blur={blur} swell={false} droplet={apart ? 'apart' : 'merged'} restHeight={HEIGHT} optics={glass} />
-        <div ref={clip} className="absolute inset-x-0 top-0 h-12 overflow-hidden rounded-[inherit]">
-          <div className="flex h-12 items-center gap-2.5 pl-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ paddingRight: apart ? room + 8 : 14, transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }}>
-            <Lens />
+        <div ref={clip} className={`absolute inset-x-0 top-0 overflow-hidden rounded-[inherit] ${M.clip}`}>
+          <div className={`flex items-center transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${M.row}`} style={{ paddingRight: apart ? room + M.padApart : M.padClosed, transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }}>
+            <Lens className={M.lens} />
             {chosen && (
               <button
                 type="button"
                 aria-label={chosen.label}
                 aria-pressed="true"
                 onClick={() => pick(null)}
-                className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 pr-2.5 pl-2 text-[13px] font-medium outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-3.5 [&_svg]:shrink-0"
+                className={`inline-flex shrink-0 cursor-pointer items-center bg-current/10 font-medium outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:shrink-0 ${M.chip}`}
               >
                 {chosen.icon}
                 {chosen.label}
@@ -622,16 +735,16 @@ export function GlassSearch({
             </div>
             {/* The best match's icon, at the field's end once the field has it back. */}
             {open && top && !melting && (
-              <span key={top.key} aria-hidden className="grid size-6 shrink-0 place-items-center [&_svg]:size-5">
+              <span key={top.key} aria-hidden className={`grid shrink-0 place-items-center ${M.resultIcon}`}>
                 {top.item.icon ?? top.layer.icon}
               </span>
             )}
           </div>
           <div ref={body}>
             {/* The line under the field goes with the last letter: it fades, it does not wait for the glass to shut. */}
-            {(open || leaving) && <div aria-hidden className={`mx-4 h-px bg-current/10 transition-opacity duration-200 ease-out ${open ? 'opacity-100' : 'opacity-0'}`} />}
+            {(open || leaving) && <div aria-hidden className={`h-px bg-current/10 transition-opacity duration-200 ease-out ${M.line} ${open ? 'opacity-100' : 'opacity-0'}`} />}
             {(open || leaving) && shown.chips.length > 1 && (
-              <div className="flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none]">
+              <div className={`flex overflow-x-auto [scrollbar-width:none] ${M.chipRow}`}>
                 {shown.chips.map((l) => (
                   <button
                     key={l.value}
@@ -640,7 +753,7 @@ export function GlassSearch({
                     aria-pressed="false"
                     tabIndex={open ? 0 : -1}
                     onClick={() => pick(l.value)}
-                    className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 pr-2.5 pl-2 text-[13px] font-medium whitespace-nowrap outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-3.5 [&_svg]:shrink-0"
+                    className={`inline-flex shrink-0 cursor-pointer items-center bg-current/10 font-medium whitespace-nowrap outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:shrink-0 ${M.chip}`}
                   >
                     {l.icon}
                     {l.label}
@@ -648,7 +761,7 @@ export function GlassSearch({
                 ))}
               </div>
             )}
-            <CommandList className={`max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain outline-none ${open && rows.length ? 'p-1.5' : ''}`}>
+            <CommandList className={`max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain outline-none ${open && rows.length ? M.list : ''}`}>
               {open &&
                 rows.map((row) => (
                   <CommandItem key={row.key} value={row.key} label={row.item.label} disabled={row.item.disabled} data-glass-item="" className={rowClass}>
@@ -658,7 +771,7 @@ export function GlassSearch({
             </CommandList>
             {/* Shut over: the same rows as a picture, out of the keyboard's and the reader's way. */}
             {leaving && shown.rows.length > 0 && (
-              <div aria-hidden className="max-h-[min(20rem,60vh)] overflow-hidden p-1.5">
+              <div aria-hidden className={`max-h-[min(20rem,60vh)] overflow-hidden ${M.list}`}>
                 {shown.rows.map((row, i) => (
                   <div key={row.key} data-highlighted={i === 0 ? '' : undefined} className={rowClass}>
                     {line(row, shown.root)}
@@ -667,7 +780,7 @@ export function GlassSearch({
               </div>
             )}
             {open && !loading && rows.length === 0 && (
-              <CommandEmpty className="px-4 py-6 text-center text-sm opacity-60">{empty}</CommandEmpty>
+              <CommandEmpty className={`text-center opacity-60 ${M.empty}`}>{empty}</CommandEmpty>
             )}
           </div>
         </div>
@@ -687,7 +800,7 @@ export function GlassSearch({
             onClick={() => pick(l.value)}
             style={{ right: (droplets.length - 1 - i) * (HEIGHT + GAP), translate: 'var(--glass-drop-x, 0px) 0', scale: 'var(--glass-drop-size, 1)' }}
             // Without the glass nothing tells the button where it is: it is simply shown or not.
-            className={`absolute top-0 grid size-12 cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-5 ${apart ? '' : 'pointer-events-none [[data-glass-host]:not([data-glass-ready])_&]:opacity-0'}`}
+            className={`absolute top-0 grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${M.droplet} ${apart ? '' : 'pointer-events-none [[data-glass-host]:not([data-glass-ready])_&]:opacity-0'}`}
           >
             <span aria-hidden data-glass-fallback="" className="absolute inset-0 -z-10 rounded-full border border-black/10 bg-white/70 backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70" />
             <span aria-hidden className="grid place-items-center" style={{ opacity: `clamp(0, ${focus}, 1)`, scale: `calc(${SEARCH.iconScale} + ${1 - SEARCH.iconScale} * clamp(0, ${focus}, 1))`, filter: `blur(calc((1 - clamp(0, ${focus}, 1)) * ${SEARCH.iconBlur}px))` }}>
