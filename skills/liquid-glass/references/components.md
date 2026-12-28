@@ -2098,6 +2098,48 @@ export default function Demo() {
 }
 ```
 
+### Three sizes
+
+```tsx
+import { GlassSelect } from '@/components/liquid-glass/glass-select'
+
+const options = [
+  { value: 'standard', label: 'Standard' },
+  { value: 'express', label: 'Express' },
+  { value: 'same-day', label: 'Same day' },
+]
+
+const sizes = ['sm', 'md', 'lg'] as const
+
+const COLS = 13
+const ROWS = 11
+
+/** 1 around the middle of the grid, falling to 0 at its edge. */
+const fade = (col: number, row: number) => {
+  const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
+  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+}
+
+// The three sizes side by side: the trigger, the list, its options and the search field scale together.
+export default function Demo() {
+  return (
+    <div className="relative isolate flex min-h-[28rem] w-full max-w-2xl flex-wrap items-start justify-center gap-x-6 gap-y-10 px-4 py-12">
+      <div aria-hidden className="absolute top-1/2 left-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(13,40px)]">
+        {Array.from({ length: COLS * ROWS }, (_, i) => (
+          <span key={i} className="relative size-10" style={{ opacity: fade(i % COLS, Math.floor(i / COLS)) }}>
+            <span className="absolute inset-x-0 top-0 h-px bg-black/10 dark:bg-white/10" />
+            <span className="absolute inset-y-0 left-0 w-px bg-black/10 dark:bg-white/10" />
+          </span>
+        ))}
+      </div>
+      {sizes.map((size) => (
+        <GlassSelect key={size} size={size} label={`size="${size}"`} placeholder="Choose a speed" defaultValue="standard" options={options} className="w-48!" />
+      ))}
+    </div>
+  )
+}
+```
+
 ## Your own popup
 
 The stretch is not tied to a select. `GlassPopup`, which ships with it, puts the same motion on any control and the surface it opens (a menu, a popover):
@@ -2133,6 +2175,7 @@ const popup = useGlassPopup()
 | --- | --- | --- | --- |
 | `tempo` | `'default' \| 'quick'` | `'default'` | On `GlassSelect`: `quick`: it opens in 250 ms and closes in 200 (Emil Kowalski's timings), the same motion played faster. Left out: the page's tempo (`setGlassTempo`), else `default`, the speed it was made with. |
 | `surface` | `'hybrid' \| 'liquid' \| 'frosted'` | `'hybrid'` | On `GlassSelect`: which glass: `hybrid`, frosted with a bright rim, the clear `liquid` or the milky `frosted` for the control; what opens is always frosted. Without it, the nearest `GlassSurfaceProvider` decides, else `hybrid`. |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Control height (`sm` 36 px, `md` 48 px, `lg` 56 px). The trigger, list, options, group labels and search field scale together. |
 | `label` | `ReactNode` | — | The field's label, tied to the button. |
 | `options` | `{ value: string; label: ReactNode; disabled?: boolean; group?: string }[]` | — | The choices, in order. Those with the same `group`, next to each other, stand under its name. |
 | `search` | `string` | — | Puts a search field over the list; the text is its placeholder and its name. |
@@ -3539,6 +3582,77 @@ const layers: GlassSearchLayer[] = [
 ]
 ```
 
+### Three sizes
+
+```tsx
+import { useState } from 'react'
+
+import { GlassSearch, type GlassSearchLayer } from '@/components/liquid-glass/glass-search'
+
+const layers: GlassSearchLayer[] = [
+  {
+    value: 'apps',
+    label: 'Apps',
+    items: [
+      { value: 'calendar', label: 'Calendar' },
+      { value: 'maps', label: 'Maps' },
+      { value: 'notes', label: 'Notes' },
+    ],
+  },
+  {
+    value: 'people',
+    label: 'People',
+    items: [
+      { value: 'bilal', label: 'Bilal ibn Rabah', description: 'The first muezzin' },
+      { value: 'muadh', label: 'Muadh ibn Jabal', description: 'Teacher of Yemen' },
+    ],
+  },
+]
+
+const sizes = ['sm', 'md', 'lg'] as const
+
+const COLS = 13
+const ROWS = 13
+
+/** 1 around the middle of the grid, falling to 0 at its edge. */
+const fade = (col: number, row: number) => {
+  const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
+  return Math.min(1, Math.max(0, (1 - distance) / 0.45))
+}
+
+// The three sizes one under another: the field, its droplets, chips and result rows scale together.
+export default function Demo() {
+  const [picked, setPicked] = useState<string | null>(null)
+  return (
+    <div className="relative isolate flex min-h-[38rem] w-full max-w-xl flex-col items-center justify-center gap-8 py-10">
+      <div aria-hidden className="absolute top-1/2 left-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(13,40px)]">
+        {Array.from({ length: COLS * ROWS }, (_, i) => (
+          <span key={i} className="relative size-10" style={{ opacity: fade(i % COLS, Math.floor(i / COLS)) }}>
+            <span className="absolute inset-x-0 top-0 h-px bg-black/10 dark:bg-white/10" />
+            <span className="absolute inset-y-0 left-0 w-px bg-black/10 dark:bg-white/10" />
+          </span>
+        ))}
+      </div>
+      {sizes.map((size) => (
+        <GlassSearch
+          key={size}
+          size={size}
+          label={`Search (${size})`}
+          placeholder={`size="${size}"`}
+          layers={layers}
+          limit={3}
+          className="w-full max-w-md"
+          onAction={(item) => setPicked(`${size}: ${item.label}`)}
+        />
+      ))}
+      <p className="text-xs text-neutral-600 dark:text-neutral-400">
+        {picked ? `Picked: ${picked}` : 'Focus a field or type to see its size in use.'}
+      </p>
+    </div>
+  )
+}
+```
+
 > Speed: the preview above has a Default / Quick switch. Quick plays Emil Kowalski's timings; the default is the speed the glass was made with. Set it on one component with `tempo`, or for the whole page once with `setGlassTempo('quick')`; the prop wins over the page. Nothing extra to install.
 
 ## API reference
@@ -3546,6 +3660,7 @@ const layers: GlassSearchLayer[] = [
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `tempo` | `'default' \| 'quick'` | `'default'` | On `GlassSearch`: `quick`: it opens in 250 ms and closes in 200 (Emil Kowalski's timings), the same motion played faster. Left out: the page's tempo (`setGlassTempo`), else `default`, the speed it was made with. |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Field height (`sm` 36 px, `md` 48 px, `lg` 56 px). The field, droplets, chips and result rows scale together. |
 | `layers` | `GlassSearchLayer[]` | — | What the field looks in, in order: `{ value, label, icon, items?, search? }`. |
 | `layers[].items` | `{ value: string; label: string; description?: string; icon?: ReactNode; keywords?: string[]; disabled?: boolean }[]` | — | Results known up front. Typing ranks them. |
 | `layers[].search` | `(query: string, signal: AbortSignal) => Promise<GlassSearchItem[]>` | — | Results that take a while. Aborted when the text changes; what it resolves with is ranked, not filtered again. |
@@ -3563,7 +3678,7 @@ const layers: GlassSearchLayer[] = [
 | `surface` | `'hybrid' \| 'liquid' \| 'frosted'` | `'hybrid'` | Which glass: `hybrid`, frosted with a bright rim, the clear `liquid` or the milky `frosted`; clear glass only. Without it, the nearest `GlassSurfaceProvider` decides, else `hybrid`, or `liquid` where you give `tint`, `blur` or `optics`. |
 | `tint` | `number` | `0.74` | Clear glass: how much tint covers the backdrop (0–1). |
 | `blur` | `number` | `3.5` | Clear glass: how much the backdrop is frosted, in px. |
-| `className` | `string` | — | Sizes the field; it is 20rem wide by default and always 48px tall at rest. |
+| `className` | `string` | — | Sizes the field; it is 20rem wide by default. Its height is set by `size` (48 px at `md`). |
 
 ## Accessibility
 
