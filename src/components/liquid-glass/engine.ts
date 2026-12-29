@@ -2647,11 +2647,12 @@ function createEngine(): GlassEngine | null {
   /**
    * Has it draw its first texel, once: whether it linked and can draw into a picture are questions
    * whose answers wait for the GPU, and a program's first draw takes some GPUs ten ms. Asked while
-   * the page is calm (`follow`), at the first mix at the latest. False: there is none.
+   * the page is calm (`follow`) or at a mix. Until it is ready, take the new picture without a fade.
    */
   const mixes = () => {
     const m = mixerOf()
     if (!m || m.sure) return !!m
+    if (!compiled(m.program)) return false
     if (gl.getProgramParameter(m.program, gl.LINK_STATUS)) {
       gl.useProgram(m.program)
       gl.uniform1i(gl.getUniformLocation(m.program, 'uWas'), 4)
@@ -2830,7 +2831,7 @@ function createEngine(): GlassEngine | null {
   /** It has finished compiling, or the browser cannot say so without waiting for it. */
   const compiled = (program: WebGLProgram) => !beside || !!gl.getProgramParameter(program, beside.COMPLETION_STATUS_KHR)
   const finished = (p: Program) => p.ready !== undefined || compiled(p.started)
-  /** Puts a program that was started in use, and tells it once which texture unit holds what. Waits for it where it is still compiling. */
+  /** Puts a finished program in use, and tells it once which texture unit holds what. */
   const take = (p: Program) => {
     if (p.ready !== undefined) return p.ready
     // A shader's own status is asked for only when linking fails: every such question waits for
@@ -2871,18 +2872,29 @@ function createEngine(): GlassEngine | null {
   }
   /**
    * What a frame that needs these parts is drawn with: its own program, or until that one is ready
-   * the lightest that has its parts among others. Where none is, the frame waits, for one that is
-   * on its way or for its own. Null: none can be made.
+   * the lightest that has its parts among others. Undefined: still compiling, try next frame.
+   * Null: none can be made.
    */
-  const pick = (need: number): Drawing | null => {
+  const pick = (need: number): Drawing | null | undefined => {
     const known = chosen.get(need)
     if (known) return known
     // (One that has never drawn holds the page up when it first does: see `warm`.)
     let p = lightest(need, (it) => !!it.ready && warmed(it)) ?? lightest(need, (it) => !!it.ready)
     while (!p?.ready) {
-      // (One that has finished compiling goes first: the page would stand still for a lighter one that has not.)
-      p = lightest(need, (it) => it.ready === undefined && compiled(it.started)) ?? lightest(need, (it) => it.ready === undefined) ?? (programs.has(need) ? undefined : start(need))
-      if (!p) break
+      p = lightest(need, (it) => it.ready === undefined && compiled(it.started))
+      // Asking for LINK_STATUS waits for the GPU. Start the small program even if one with
+      // every part is on its way, and let whichever finishes first draw the glass.
+      if (!p && !programs.has(need)) {
+        p = start(need)
+        if (p && beside) {
+          gl.flush()
+          return undefined
+        }
+      }
+      if (!p) {
+        if (lightest(need, (it) => it.ready === undefined)) return undefined
+        break
+      }
       take(p)
     }
     // (A face that cannot be made leaves the kit's own glass.)
@@ -3020,7 +3032,7 @@ function createEngine(): GlassEngine | null {
       if (holding()) return
       // (Nobody looks at the page: no glass is drawn on it either.)
       if (document.hidden) return document.addEventListener('visibilitychange', follow, { once: true })
-      if (mixer && !mixer.sure && compiled(mixer.program)) mixes()
+      if (mixer && !mixer.sure) mixes()
       const last = toStart()
       if (following.length) {
         for (const need of following.splice(0)) if (!covered(need)) start(need)
@@ -3089,12 +3101,12 @@ function createEngine(): GlassEngine | null {
   /**
    * Glass a page comes with has its plain CSS look until it is first drawn, so it waits for its
    * program without holding the page up: it is not stepped and not drawn until that program is ready
-   * (`most` ms at most: past that something is wrong, and it is asked for outright). All of it that
+   * (for at most `most` ms, after which each view goes on at its own pace). All of it that
    * is in sight is first drawn on one frame, for one glass may lie on another and has a picture of
    * it, and buttons may melt into each other. Glass that comes in later is not held back like that:
    * once the page has been touched, or has long been there (`after`, ms from its load event), or
-   * when it is a surface that arrives (a dialog, a toast: the glass in a Card's frame). It waits as
-   * any frame does, so that it is glass from its first frame.
+   * when it is a surface that arrives (a dialog, a toast: the glass in a Card's frame). Its motion
+   * can start while its program is on the way.
    */
   const HOLD = { most: 20_000, after: 5000 }
   /** Glass that came with the page and has not been drawn yet: since when it waits, and what it was found to need, where its owner had not said. */
@@ -3103,7 +3115,7 @@ function createEngine(): GlassEngine | null {
   /** What has been let go on this frame, until it is drawn. */
   const released = new Map<GlassView, Early>()
   let pressed = false
-  /** Somebody has pressed glass that waits, or struck a key in it: none is held back any longer, and the page waits for the program, so that what follows is played in glass. */
+  /** Somebody has pressed glass that waits, or struck a key in it: release the group so the press can play at once. */
   let hurried = false
   const onInput = (e: Event) => {
     if (e.type === 'pointerdown') pressed = true
@@ -4099,7 +4111,19 @@ function createEngine(): GlassEngine | null {
       return wake()
     }
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    if (released.has(v) && waitsOn(v, needOf(m, v.button === true && !!nears.get(v)?.length, passOf(m, dpr) > 0))) return
+    const near = v.button === true && COHESION.on ? nears.get(v) : undefined
+    const count = near ? Math.min(NEAR, near.length / NEAR_VALUES) : 0
+    const texel = passOf(m, dpr)
+    const need = needOf(m, count > 0, texel > 0 && !frostPic.broken)
+    if (released.has(v) && waitsOn(v, need)) return
+    // Before resizing the canvas or remembering this frame's uniforms: keep the last picture
+    // (or the CSS fallback) until a program can draw its replacement.
+    const into = pick(need)
+    if (into === undefined) {
+      v.dirty = true
+      return wake()
+    }
+    if (!into) return giveUp(gl.isContextLost() ? undefined : null)
     // The canvas's box is written only when it changes.
     const box = `${m.left}|${m.top}|${m.width}|${m.height}`
     if (box !== on.box) {
@@ -4462,8 +4486,6 @@ function createEngine(): GlassEngine | null {
     if (light) set('uLight', light[0] / unit, light[1] / unit, light[2] / unit, light[3])
     else set('uLight', 0, 0, 1, 0)
     // The glass it melts into (COHESION), as its shader takes them (see uNear in FRAGMENT).
-    const near = v.button === true && COHESION.on ? nears.get(v) : undefined
-    const count = near ? Math.min(NEAR, near.length / NEAR_VALUES) : 0
     set('uNearCount', count)
     if (count) set('uNearFade', Math.max(0.01, COHESION.lightFade))
     for (let i = 0; i < count; i++) {
@@ -4518,13 +4540,9 @@ function createEngine(): GlassEngine | null {
     gl.bindTexture(gl.TEXTURE_2D, seen?.pic.tex || blank.back)
     // The frost's own pass (FROST_PASS): on large, softly frosted glass the frost is drawn first,
     // into a smaller picture that the glass then reads.
-    const texel = passOf(m, dpr)
     const fw = texel ? Math.ceil(devW / texel) + 1 : 0
     const fh = texel ? Math.ceil(devH / texel) + 1 : 0
     const passes = texel > 0 && frostRoom(fw, fh)
-    const into = pick(needOf(m, count > 0, passes))
-    // Not one program can be made: as without WebGL2, for good. (Unless the context has just been lost, and nobody has been told yet.)
-    if (!into) return giveUp(gl.isContextLost() ? undefined : null)
     use(into)
     send(into)
     // Its frost, where it has kept it (KEEP), or has begun to. What was kept of another frost is of no use now.

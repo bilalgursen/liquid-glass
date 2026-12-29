@@ -3691,6 +3691,20 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '4.0.9',
+    date: '2026-12-29',
+    title: t('The page responds while the glass gets ready.', 'Cam hazırlanırken sayfa yanıt vermeye devam ediyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        text: t(
+          'In browsers that compile shaders in parallel, pressing a button or switching to another kind of glass could freeze the page. The glass now keeps its plain look or its last picture until the new shader is ready.',
+          'Gölgelendiricileri paralel derleyen tarayıcılarda bir butona basmak veya başka bir cam türüne geçmek sayfayı dondurabiliyordu. Artık yeni gölgelendirici hazır olana kadar cam sade görünümünü veya son görüntüsünü koruyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '4.0.7',
     date: '2026-12-27',
     title: t('An image from another site no longer stops the glass.', 'Başka siteden gelen bir görsel artık camı durdurmuyor.'),
