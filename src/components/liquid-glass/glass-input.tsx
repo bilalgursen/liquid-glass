@@ -42,7 +42,7 @@
 
 import { FieldError } from '@ui-sdk/react/field'
 import { Input, InputGroup, createInputController } from '@ui-sdk/react/input'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 
 import { GlassLayer, type GlassMaterial, type GlassOptics } from './glass-layer'
 import { DEFAULT_SURFACE, useGlassSurface, type GlassSurface } from './glass-surface'
@@ -88,6 +88,32 @@ const sizes: Record<GlassInputSize, { h: number; pad: number; text: string; icon
 // Apart, the body ends this far from the host's end (× its height): the droplet, as tall as the
 // field, and the engine's gap (DROPLET_GAP in glass-layer.tsx, 0.25). The text's room closes by it.
 const APART = 1.25
+
+// The browser paints only the native input, a rectangle between the padding and any icons.
+// Keep its text and caret on the glass's colour scheme. Paint the highlight on the whole
+// field behind them, leaving the clear droplet out once the glass draws.
+const AUTOFILL_CSS = `
+@supports selector(:has(> input)){
+  @media (forced-colors:none){
+    [data-glass-input][data-glass-tone=light]{--glass-input-scheme:light}
+    [data-glass-input][data-glass-tone=dark]{--glass-input-scheme:dark;--glass-input-fill:rgb(100 166 255 / .2);--glass-input-ring:rgb(162 204 255 / .48)}
+    /* On mid-tone tints, keep the wash dark behind white text and light behind black text. */
+    [data-glass-input=tinted][data-glass-tone=dark]{--glass-input-fill:rgb(8 43 100 / .38)}
+    [data-glass-input=tinted][data-glass-tone=light]{--glass-input-fill:rgb(182 215 255 / .24)}
+    [data-glass-input][data-glass-ready]{--glass-input-end:var(--glass-input-drop)}
+    /* Until a custom fill can be read, keep the browser's opaque light autofill pair together. */
+    [data-glass-input=tinted]:not([data-glass-ready]){--glass-input-scheme:light;--glass-input-clip:border-box;--glass-input-highlight:none}
+    [data-glass-input]>input:is(:autofill,:-webkit-autofill){
+      -webkit-background-clip:var(--glass-input-clip,text);background-clip:var(--glass-input-clip,text);
+      color-scheme:var(--glass-input-scheme,inherit)
+    }
+    [data-glass-input]:has(>input:is(:autofill,:-webkit-autofill):not(:invalid,[aria-invalid=true]))::after{
+      content:var(--glass-input-highlight,"");position:absolute;inset:0 var(--glass-input-end,0) 0 0;z-index:-1;pointer-events:none;border-radius:inherit;
+      background:var(--glass-input-fill,rgb(44 126 246 / .115));box-shadow:inset 0 0 0 2px var(--glass-input-ring,rgb(66 107 157 / .32))
+    }
+  }
+}
+`
 
 // Search's field glass: Button's glass with a frosted face that takes a quarter of the kit's
 // light, a hairline of dark on its very edge, vivid colour through it and Card's shadow. The same
@@ -207,6 +233,7 @@ export function GlassInput({
   const [typed, setTyped] = useState(() => (defaultValue ?? '') !== '')
   const filled = value !== undefined ? value !== '' : typed
   const out = clearable && filled && !disabled && !readOnly
+  const dropSpace = out ? s.h * APART : 0
 
   const clear = (event: MouseEvent<HTMLButtonElement>) => {
     // As UI SDK's own clear part does: the change says why, and the caret goes back to the field.
@@ -258,11 +285,15 @@ export function GlassInput({
     <InputGroup
       ref={host}
       data-glass-host=""
-      style={{ height: s.h, paddingLeft: s.pad, paddingRight: s.pad }}
+      data-glass-input={material}
+      style={{ height: s.h, paddingLeft: s.pad, paddingRight: s.pad, '--glass-input-drop': `${dropSpace}px` } as CSSProperties}
       className={`group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback[material]} ${className}`}
     >
       {/* The glass layer must be the host's first child. Still under the pointer, as a field is. */}
       <GlassLayer material={material} surface={made} tint={tint} blur={blur} swell={false} droplet={clearable ? (out ? 'apart' : 'merged') : 'none'} optics={glass} />
+      <style href="liquid-glass-input" precedence="default">
+        {AUTOFILL_CSS}
+      </style>
       {start && <span className="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none">{start}</span>}
       <Input
         controller={field}
@@ -282,7 +313,7 @@ export function GlassInput({
         <>
           {/* The text's room closes as the body pulls back from the droplet (a child, so the glass
               re-reading the host's colours never cuts its transition). */}
-          <span aria-hidden className={`-ml-2 shrink-0 transition-[width] duration-300 ${ease}`} style={{ width: out ? s.h * APART - s.pad / 2 : 0 }} />
+          <span aria-hidden className={`-ml-2 shrink-0 transition-[width] duration-300 ${ease}`} style={{ width: out ? dropSpace - s.pad / 2 : 0 }} />
           {/* The droplet: the glass draws it at the host's end while there is text. The button
               rides in it, and its cross comes in out of a blur once the droplet has pinched off. */}
           <button

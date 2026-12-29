@@ -3691,6 +3691,21 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '4.0.8',
+    date: '2026-12-29',
+    title: t('Autofill follows the rounded field.', 'Otomatik doldurma vurgusu alanın yuvarlak köşelerini izliyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        page: 'input',
+        text: t(
+          'When the browser fills in a field, the highlight now reaches both rounded ends of the glass. It used to stop at the edges of the text area and leave a rectangle beside the icon.',
+          'Tarayıcı bir alanı otomatik olarak doldurduğunda vurgu artık camın her iki yuvarlak ucuna kadar uzanıyor. Önceden metin alanının kenarlarında bitiyor ve simgenin yanında bir dikdörtgen oluşturuyordu.',
+        ),
+      },
+    ],
+  },
+  {
     version: '4.0.7',
     date: '2026-12-27',
     title: t('An image from another site no longer stops the glass.', 'Başka siteden gelen bir görsel artık camı durdurmuyor.'),
