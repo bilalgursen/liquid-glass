@@ -97,12 +97,18 @@ const AUTOFILL_CSS = `
   @media (forced-colors:none){
     [data-glass-input][data-glass-tone=light]{--glass-input-scheme:light}
     [data-glass-input][data-glass-tone=dark]{--glass-input-scheme:dark;--glass-input-fill:rgb(100 166 255 / .2);--glass-input-ring:rgb(162 204 255 / .48)}
+    /* On mid-tone tints, keep the wash dark behind white text and light behind black text. */
+    [data-glass-input=tinted][data-glass-tone=dark]{--glass-input-fill:rgb(8 43 100 / .38)}
+    [data-glass-input=tinted][data-glass-tone=light]{--glass-input-fill:rgb(182 215 255 / .24)}
     [data-glass-input][data-glass-ready]{--glass-input-end:var(--glass-input-drop)}
+    /* Until a custom fill can be read, keep the browser's opaque light autofill pair together. */
+    [data-glass-input=tinted]:not([data-glass-ready]){--glass-input-scheme:light;--glass-input-clip:border-box;--glass-input-highlight:none}
     [data-glass-input]>input:is(:autofill,:-webkit-autofill){
-      -webkit-background-clip:text;background-clip:text;color-scheme:var(--glass-input-scheme,inherit)
+      -webkit-background-clip:var(--glass-input-clip,text);background-clip:var(--glass-input-clip,text);
+      color-scheme:var(--glass-input-scheme,inherit)
     }
     [data-glass-input]:has(>input:is(:autofill,:-webkit-autofill):not(:invalid,[aria-invalid=true]))::after{
-      content:"";position:absolute;inset:0 var(--glass-input-end,0) 0 0;z-index:-1;pointer-events:none;border-radius:inherit;
+      content:var(--glass-input-highlight,"");position:absolute;inset:0 var(--glass-input-end,0) 0 0;z-index:-1;pointer-events:none;border-radius:inherit;
       background:var(--glass-input-fill,rgb(44 126 246 / .115));box-shadow:inset 0 0 0 2px var(--glass-input-ring,rgb(66 107 157 / .32))
     }
   }
@@ -279,7 +285,7 @@ export function GlassInput({
     <InputGroup
       ref={host}
       data-glass-host=""
-      data-glass-input=""
+      data-glass-input={material}
       style={{ height: s.h, paddingLeft: s.pad, paddingRight: s.pad, '--glass-input-drop': `${dropSpace}px` } as CSSProperties}
       className={`group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback[material]} ${className}`}
     >
