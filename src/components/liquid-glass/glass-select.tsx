@@ -75,6 +75,7 @@ const matched = (text: string, query: string) => {
 
 export function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, search, empty = 'No results', disabled, name, tempo, surface, className = '' }: GlassSelectProps) {
   const popup = useGlassPopup({ matchWidth: true, tempo, surface })
+  const hasLabel = typeof label === 'string' ? label.trim() !== '' : label != null && typeof label !== 'boolean'
   const controlled = value !== undefined ? { value } : {}
   const initial = defaultValue !== undefined ? { defaultValue } : {}
 
@@ -142,8 +143,11 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
       name={name}
     >
       <div className={`flex w-64 flex-col gap-2 ${className}`}>
-        <SelectLabel className="text-sm font-medium text-neutral-900 dark:text-white">{label}</SelectLabel>
+        {hasLabel && (
+          <SelectLabel className="text-sm font-medium text-neutral-900 dark:text-white">{label}</SelectLabel>
+        )}
         <SelectTrigger
+          aria-label={hasLabel ? undefined : placeholder}
           data-glass-host=""
           className="flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pr-4 pl-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
         >

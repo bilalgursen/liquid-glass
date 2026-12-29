@@ -1839,7 +1839,7 @@ const popup = useGlassPopup()
         rows: [
           { name: 'tempo', type: "'default' | 'quick'", default: "'default'", description: t('On `GlassSelect`: `quick`: it opens in 250 ms and closes in 200 (Emil Kowalski\'s timings), the same motion played faster. Left out: the page\'s tempo (`setGlassTempo`), else `default`, the speed it was made with.', '`GlassSelect` üzerinde: `quick`: 250 ms\'de açılır, 200 ms\'de kapanır (Emil Kowalski\'nin süreleri); aynı hareket, daha hızlı oynar. Verilmezse sayfanın hızı (`setGlassTempo`), o da yoksa `default`, yapıldığı hız.') },
           { name: 'surface', type: "'hybrid' | 'liquid' | 'frosted'", default: "'hybrid'", description: t('On `GlassSelect`: which glass: `hybrid`, frosted with a bright rim, the clear `liquid` or the milky `frosted` for the control; what opens is always frosted. Without it, the nearest `GlassSurfaceProvider` decides, else `hybrid`.', '`GlassSelect` üzerinde: hangi cam: parlak kenarlı buzlu `hybrid`, berrak `liquid` ya da sütlü `frosted` (denetimin camı; açılan yüzey hep buzlu). Verilmezse en yakın `GlassSurfaceProvider`, o da yoksa `hybrid`.') },
-          { name: 'label', type: 'ReactNode', description: t('The field\'s label, tied to the button.', 'Alanın butona bağlı etiketi.') },
+          { name: 'label', type: 'ReactNode', description: t('The field\'s label, tied to the button. For a toolbar, pass `label=""` to hide the label and give the button a name with `placeholder`.', 'Alanın butona bağlı etiketi. Araç çubuğunda etiketi gizlemek için `label=""` ver ve butonu `placeholder` ile adlandır.') },
           { name: 'options', type: '{ value: string; label: ReactNode; disabled?: boolean; group?: string }[]', description: t('The choices, in order. Those with the same `group`, next to each other, stand under its name.', 'Seçenekler, sırasıyla. Aynı `group` değerini taşıyan, yan yana duranlar onun adının altında toplanır.') },
           { name: 'search', type: 'string', description: t('Puts a search field over the list; the text is its placeholder and its name.', 'Listenin üstüne bir arama alanı koyar; metin alanın yer tutucusu ve adıdır.') },
           { name: 'empty', type: 'ReactNode', default: "'No results'", description: t('Shown when nothing matches the search.', 'Aramayla hiçbir şey eşleşmediğinde görünür.') },
@@ -3690,6 +3690,21 @@ export type Release = {
 export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed']
 
 const EVERY_RELEASE: Release[] = [
+  {
+    version: '4.0.8',
+    date: '2026-12-29',
+    title: t('Select fits in a toolbar without a label.', 'Select etiketsizken araç çubuğuna sığıyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        page: 'select',
+        text: t(
+          'With `label=""`, the button no longer leaves a gap above it. Screen readers use the placeholder as its name even after you pick an option.',
+          '`label=""` verildiğinde butonun üstünde artık boşluk kalmıyor. Bir seçenek seçtikten sonra da ekran okuyucular butonun adı olarak yer tutucuyu kullanıyor.',
+        ),
+      },
+    ],
+  },
   {
     version: '4.0.7',
     date: '2026-12-27',

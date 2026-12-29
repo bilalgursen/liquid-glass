@@ -2133,7 +2133,7 @@ const popup = useGlassPopup()
 | --- | --- | --- | --- |
 | `tempo` | `'default' \| 'quick'` | `'default'` | On `GlassSelect`: `quick`: it opens in 250 ms and closes in 200 (Emil Kowalski's timings), the same motion played faster. Left out: the page's tempo (`setGlassTempo`), else `default`, the speed it was made with. |
 | `surface` | `'hybrid' \| 'liquid' \| 'frosted'` | `'hybrid'` | On `GlassSelect`: which glass: `hybrid`, frosted with a bright rim, the clear `liquid` or the milky `frosted` for the control; what opens is always frosted. Without it, the nearest `GlassSurfaceProvider` decides, else `hybrid`. |
-| `label` | `ReactNode` | — | The field's label, tied to the button. |
+| `label` | `ReactNode` | — | The field's label, tied to the button. For a toolbar, pass `label=""` to hide the label and give the button a name with `placeholder`. |
 | `options` | `{ value: string; label: ReactNode; disabled?: boolean; group?: string }[]` | — | The choices, in order. Those with the same `group`, next to each other, stand under its name. |
 | `search` | `string` | — | Puts a search field over the list; the text is its placeholder and its name. |
 | `empty` | `ReactNode` | `'No results'` | Shown when nothing matches the search. |
