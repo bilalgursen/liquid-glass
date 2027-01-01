@@ -3691,6 +3691,20 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '4.0.8',
+    date: '2027-01-02',
+    title: t('In Safari, glass over a frosted bar shows it frosted.', "Safari'de buzlu bir çubuğun üstündeki cam onu buzlu gösteriyor."),
+    changes: [
+      {
+        kind: 'fixed',
+        text: t(
+          "In Safari, what lies behind a bar with `backdrop-filter: blur()` was drawn sharp in a glass on top of it, because Safari's canvas has no `filter`. The kit now makes that blur itself there. Other browsers draw it as before.",
+          "Safari'de, `backdrop-filter: blur()` kullanan bir çubuğun arkasındakiler, çubuğun üstündeki camda net çiziliyordu; çünkü Safari'nin tuvalinde `filter` yok. Kit artık bu bulanıklığı orada kendisi yapıyor. Diğer tarayıcılar eskisi gibi çiziyor.",
+        ),
+      },
+    ],
+  },
+  {
     version: '4.0.7',
     date: '2026-12-27',
     title: t('An image from another site no longer stops the glass.', 'Başka siteden gelen bir görsel artık camı durdurmuyor.'),

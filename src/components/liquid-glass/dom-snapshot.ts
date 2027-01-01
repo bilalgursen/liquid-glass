@@ -582,6 +582,64 @@ function drawText(
 }
 
 let scratch: HTMLCanvasElement | undefined
+let small: [HTMLCanvasElement, HTMLCanvasElement] | undefined
+
+/**
+ * Draws `image` at x, y with a gaussian blur of `radius` canvas pixels. Safari's canvas has no
+ * `filter`, and says nothing when one is set: there the image is halved until a small blur is
+ * left to do, blurred along each axis as a weighted sum of shifted copies, and stretched back.
+ */
+function drawBlurred(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, x: number, y: number, radius: number) {
+  // (Asked of the prototype: a `filter` set on Safari's context stays there as a plain property.)
+  if ('filter' in CanvasRenderingContext2D.prototype) {
+    ctx.filter = `blur(${radius}px)`
+    ctx.drawImage(image, x, y)
+    return
+  }
+  small ??= [document.createElement('canvas'), document.createElement('canvas')]
+  const [a, b] = small.map((canvas) => canvas.getContext('2d'))
+  if (!a || !b || radius <= 0) {
+    ctx.drawImage(image, x, y)
+    return
+  }
+  const halvings = Math.max(0, Math.floor(Math.log2(radius / 1.5)))
+  let from = image
+  let w = image.width
+  let h = image.height
+  a.canvas.width = halvings ? Math.ceil(w / 2) : w
+  a.canvas.height = halvings ? Math.ceil(h / 2) : h
+  a.globalCompositeOperation = 'copy'
+  if (!halvings) a.drawImage(image, 0, 0)
+  for (let i = 0; i < halvings; i++) {
+    const toW = Math.ceil(w / 2)
+    const toH = Math.ceil(h / 2)
+    // (Always two to one, past the last pixel of an odd side: anything less slides the picture along.)
+    a.drawImage(from, 0, 0, 2 * toW, 2 * toH, 0, 0, toW, toH)
+    from = a.canvas
+    w = toW
+    h = toH
+  }
+  // (Halving and stretching back blur by about half a small pixel of their own.)
+  const sigma = Math.sqrt((radius / 2 ** halvings) ** 2 - (halvings ? 0.25 : 0))
+  const reach = Math.ceil(sigma * 2.5)
+  const weights = Array.from({ length: 2 * reach + 1 }, (_, i) => Math.exp(-((i - reach) ** 2) / (2 * sigma ** 2)))
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  b.canvas.width = w
+  b.canvas.height = h
+  b.globalCompositeOperation = 'lighter'
+  weights.forEach((weight, i) => {
+    b.globalAlpha = weight / total
+    b.drawImage(a.canvas, 0, 0, w, h, i - reach, 0, w, h)
+  })
+  a.canvas.width = w
+  a.canvas.height = h
+  a.globalCompositeOperation = 'lighter'
+  weights.forEach((weight, i) => {
+    a.globalAlpha = weight / total
+    a.drawImage(b.canvas, 0, i - reach)
+  })
+  ctx.drawImage(a.canvas, x, y, w * 2 ** halvings, h * 2 ** halvings)
+}
 
 /**
  * Blurs a box of the canvas in place (the counterpart of `backdrop-filter: blur()`).
@@ -617,8 +675,7 @@ function blurBackdrop(ctx: CanvasRenderingContext2D, box: Box, radius: Radius, b
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.globalAlpha = 1
   ctx.clearRect(left, top, w, h)
-  ctx.filter = `blur(${blurPx * scale}px)`
-  ctx.drawImage(scratch, left - pad, top - pad)
+  drawBlurred(ctx, scratch, left - pad, top - pad, blurPx * scale)
   ctx.restore()
 }
 
