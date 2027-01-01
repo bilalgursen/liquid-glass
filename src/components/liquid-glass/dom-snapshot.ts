@@ -850,7 +850,7 @@ export type Seen = Map<Element, { rect: DOMRect; style?: CSSStyleDeclaration }>
 /**
  * Paints `root` and everything inside it into `ctx`. The context must already be
  * scaled so that one unit is one CSS px. Boxes that clip their overflow clip their
- * children; fixed and sticky elements are painted last, on top.
+ * children; fixed and sticky elements are painted last, on top, unless their z-index is negative.
  */
 /** A computed `clip-path` of the `inset()` or `path()` kind as a canvas path; anything else is not clipped. */
 function clipShape(value: string, box: Box): Path2D | null {
@@ -936,6 +936,12 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     return known ? (known.style ??= getComputedStyle(element)) : getComputedStyle(element)
   }
 
+  const reachesPinned = (element: Element) => {
+    if (!pinnedIn) return true
+    const rect = rectOf(element)
+    return rect.right > pinnedIn.left && rect.left < pinnedIn.right && rect.bottom > pinnedIn.top && rect.top < pinnedIn.bottom
+  }
+
   // (`position` is a child's: the root, and a pinned element whose turn it is, are painted where they are met.)
   const walk = (element: Element, parentOpacity: number, isDeferred = false, style = styleOf(element), position = '', measured?: DOMRect) => {
     if (skip?.(element)) return
@@ -945,9 +951,14 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     const opacity = parentOpacity * Number(style.opacity)
     if (opacity < 0.01) return
     if (position === 'fixed' || position === 'sticky') {
-      deferred.push({ element, opacity: parentOpacity })
       found?.pinned.push(element)
-      return
+      // One with a negative z-index (a page backdrop) lies behind the content beside it and after it: it is painted here, before them.
+      if (!(parseInt(style.zIndex, 10) < 0)) {
+        deferred.push({ element, opacity: parentOpacity })
+        return
+      }
+      if (!reachesPinned(element)) return
+      isDeferred = true
     }
     const drawChildren = () => {
       const children: { node: ChildNode; childStyle: CSSStyleDeclaration | null; position: string; rect?: DOMRect; layer: number; z: number }[] = []
@@ -1176,10 +1187,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
   }
   walk(root, 1)
   for (let i = 0; i < deferred.length; i++) {
-    if (pinnedIn) {
-      const rect = rectOf(deferred[i].element)
-      if (!(rect.right > pinnedIn.left && rect.left < pinnedIn.right && rect.bottom > pinnedIn.top && rect.top < pinnedIn.bottom)) continue
-    }
+    if (!reachesPinned(deferred[i].element)) continue
     walk(deferred[i].element, deferred[i].opacity, true)
   }
   ctx.globalAlpha = 1

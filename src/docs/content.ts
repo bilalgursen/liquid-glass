@@ -3691,6 +3691,20 @@ export const CHANGE_KINDS: ChangeKind[] = ['new', 'improved', 'fixed', 'removed'
 
 const EVERY_RELEASE: Release[] = [
   {
+    version: '4.0.8',
+    date: '2027-01-02',
+    title: t('A page backdrop no longer covers the content after it.', 'Sayfa arka planı artık kendisinden sonra gelen içeriği örtmüyor.'),
+    changes: [
+      {
+        kind: 'fixed',
+        text: t(
+          'A fixed or sticky element with a negative `z-index`, such as a full-page backdrop, was drawn over the content in the glass, so a glass on a photo showed the backdrop instead. It now lies behind the content beside it and after it.',
+          'Negatif `z-index` değeri olan sabit (`fixed`) ya da yapışkan (`sticky`) bir öğe, örneğin tam sayfa bir arka plan, camın içinde içeriğin üstüne çiziliyordu; fotoğrafın üstündeki cam da fotoğraf yerine arka planı gösteriyordu. Artık yanındaki ve kendisinden sonra gelen içeriğin arkasında kalıyor.',
+        ),
+      },
+    ],
+  },
+  {
     version: '4.0.7',
     date: '2026-12-27',
     title: t('An image from another site no longer stops the glass.', 'Başka siteden gelen bir görsel artık camı durdurmuyor.'),
